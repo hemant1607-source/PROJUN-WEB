@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { AccessibilityProvider, useAccessibility } from './context/AccessibilityContext';
 import { AppDataProvider, useAppData } from './context/AppDataContext';
 import { GameType, UserRole } from './types';
+import { nativeService } from './services/nativeService';
 
 // Layout
 import { Navbar } from './components/layout/Navbar';
@@ -97,6 +98,45 @@ const MainAppContent: React.FC = () => {
   const [isAddReminderOpen, setIsAddReminderOpen] = useState(false);
   const [isNewNoteOpen, setIsNewNoteOpen] = useState(false);
   const [isScheduleAptOpen, setIsScheduleAptOpen] = useState(false);
+
+  // Initialize Native Android Lifecycle (Back button, Splash Screen, Status bar, Notification channels)
+  useEffect(() => {
+    nativeService.initializeApp(() => {
+      // Custom Back Button interceptor
+      if (activeGameType) {
+        setActiveGameType(null);
+        return true;
+      }
+      if (isSOSOpen) {
+        setIsSOSOpen(false);
+        return true;
+      }
+      if (isVoiceAssistantOpen) {
+        setIsVoiceAssistantOpen(false);
+        return true;
+      }
+      if (isAddReminderOpen) {
+        setIsAddReminderOpen(false);
+        return true;
+      }
+      if (isNewNoteOpen) {
+        setIsNewNoteOpen(false);
+        return true;
+      }
+      if (isScheduleAptOpen) {
+        setIsScheduleAptOpen(false);
+        return true;
+      }
+      if (isAuthenticated && currentView !== 'ELDERLY_HOME' && currentView !== 'CAREGIVER_DASHBOARD' && currentView !== 'DOCTOR_DASHBOARD') {
+        setCurrentView(role === 'CAREGIVER' ? 'CAREGIVER_DASHBOARD' : role === 'DOCTOR' ? 'DOCTOR_DASHBOARD' : 'ELDERLY_HOME');
+        return true;
+      }
+      return false; // Let OS exit or handle
+    });
+
+    // Request notification permissions gracefully
+    nativeService.requestNotificationPermissions();
+  }, [activeGameType, isSOSOpen, isVoiceAssistantOpen, isAddReminderOpen, isNewNoteOpen, isScheduleAptOpen, isAuthenticated, currentView, role]);
 
   const handleStartGame = (gameType: GameType) => {
     if (!isAuthenticated) {

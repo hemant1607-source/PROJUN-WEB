@@ -27,6 +27,7 @@ import {
 import { storageService } from '../services/storageService';
 import { aiRecommendationService } from '../services/aiRecommendationService';
 import { soundService } from '../services/soundService';
+import { nativeService } from '../services/nativeService';
 import { useAuth } from './AuthContext';
 
 interface AppDataContextType {
@@ -194,9 +195,17 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const toggleReminder = useCallback((id: string) => {
     setReminders((prev) => {
-      const updated = prev.map((r) => (r.id === id ? { ...r, completed: !r.completed } : r));
+      const target = prev.find((r) => r.id === id);
+      const isNowCompleted = target ? !target.completed : false;
+      const updated = prev.map((r) => (r.id === id ? { ...r, completed: isNowCompleted } : r));
       storageService.saveReminders(currentUserId, updated);
       soundService.playTap(true);
+      nativeService.hapticTap();
+      if (isNowCompleted) {
+        nativeService.cancelReminder(id);
+      } else if (target) {
+        nativeService.scheduleReminder({ ...target, completed: false });
+      }
       return updated;
     });
   }, [currentUserId]);
@@ -213,6 +222,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const updated = [newRem, ...prev];
       storageService.saveReminders(currentUserId, updated);
       soundService.playSuccess(true);
+      nativeService.hapticSuccess();
+      nativeService.scheduleReminder(newRem);
       return updated;
     });
   }, [currentUserId]);
@@ -221,6 +232,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setReminders((prev) => {
       const updated = prev.filter((r) => r.id !== id);
       storageService.saveReminders(currentUserId, updated);
+      nativeService.cancelReminder(id);
       return updated;
     });
   }, [currentUserId]);

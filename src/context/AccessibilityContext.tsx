@@ -3,6 +3,7 @@ import { AccessibilitySettings, TextSize } from '../types';
 import { storageService } from '../services/storageService';
 import { soundService } from '../services/soundService';
 import { speechAssistantService } from '../services/speechAssistantService';
+import { nativeService } from '../services/nativeService';
 
 interface AccessibilityContextType {
   settings: AccessibilitySettings;
@@ -74,11 +75,26 @@ export const AccessibilityProvider: React.FC<{ children: React.ReactNode }> = ({
   const playSound = (type: 'tap' | 'flip' | 'success' | 'tryAgain' | 'reminder') => {
     if (!settings.soundEffects) return;
     switch (type) {
-      case 'tap': soundService.playTap(true); break;
-      case 'flip': soundService.playFlip(true); break;
-      case 'success': soundService.playSuccess(true); break;
-      case 'tryAgain': soundService.playGentleTryAgain(true); break;
-      case 'reminder': soundService.playReminderChime(true); break;
+      case 'tap': 
+        soundService.playTap(true); 
+        nativeService.hapticTap();
+        break;
+      case 'flip': 
+        soundService.playFlip(true); 
+        nativeService.hapticTap();
+        break;
+      case 'success': 
+        soundService.playSuccess(true); 
+        nativeService.hapticSuccess();
+        break;
+      case 'tryAgain': 
+        soundService.playGentleTryAgain(true); 
+        nativeService.hapticWarning();
+        break;
+      case 'reminder': 
+        soundService.playReminderChime(true); 
+        nativeService.hapticSuccess();
+        break;
     }
   };
 
