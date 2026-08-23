@@ -196,6 +196,137 @@ export const ALL_GAMES: GameMeta[] = [
     timeEstimate: '3 min',
     difficulty: 'Easy',
     funFact: 'Re-establishes procedural memory and daily routine rhythm.'
+  },
+  // 10 New Games (13 to 22)
+  {
+    id: 'memory-pairs',
+    title: 'Memory Pairs',
+    domain: 'memory',
+    domainName: 'Visual Memory',
+    description: 'Cards briefly reveal their symbols. Remember where matching cards are hidden.',
+    icon: '🧠',
+    color: '#ec4899',
+    glowColor: 'rgba(236, 72, 153, 0.4)',
+    timeEstimate: '2 min',
+    difficulty: 'Dynamic',
+    funFact: 'Exercises short-term episodic visual memory.'
+  },
+  {
+    id: 'what-changed',
+    title: 'What Changed?',
+    domain: 'attention',
+    domainName: 'Visual Attention',
+    description: 'Observe a colorful scene, then identify what item was moved or replaced.',
+    icon: '👀',
+    color: '#06b6d4',
+    glowColor: 'rgba(6, 182, 212, 0.4)',
+    timeEstimate: '2 min',
+    difficulty: 'Easy',
+    funFact: 'Strengthens change detection and visual scanning.'
+  },
+  {
+    id: 'remember-order',
+    title: 'Remember the Order',
+    domain: 'memory',
+    domainName: 'Sequence Memory',
+    description: 'Watch a sequence of objects appear and reproduce their exact order.',
+    icon: '➡️',
+    color: '#3b82f6',
+    glowColor: 'rgba(59, 130, 246, 0.4)',
+    timeEstimate: '2 min',
+    difficulty: 'Dynamic',
+    funFact: 'Engages serial-order working memory processing.'
+  },
+  {
+    id: 'find-different',
+    title: 'Find the Different One',
+    domain: 'attention',
+    domainName: 'Visual Discrimination',
+    description: 'Scan the grid of symbols and tap the one item that looks different.',
+    icon: '🎯',
+    color: '#10b981',
+    glowColor: 'rgba(16, 185, 129, 0.4)',
+    timeEstimate: '2 min',
+    difficulty: 'Beginner',
+    funFact: 'Refines selective focus and feature segregation.'
+  },
+  {
+    id: 'daily-object-memory',
+    title: 'Daily Object Memory',
+    domain: 'memory',
+    domainName: 'Familiar Recall',
+    description: 'Remember familiar everyday treasures on the table like cups, keys, and clocks.',
+    icon: '☕',
+    color: '#f59e0b',
+    glowColor: 'rgba(245, 158, 11, 0.4)',
+    timeEstimate: '2 min',
+    difficulty: 'Beginner',
+    funFact: 'Reinforces everyday object familiarity and semantic recall.'
+  },
+  {
+    id: 'simple-routine-order',
+    title: 'Simple Routine Order',
+    domain: 'executive',
+    domainName: 'Daily Routine',
+    description: 'Arrange daily activities like brushing teeth, breakfast, and walking in order.',
+    icon: '🌅',
+    color: '#a855f7',
+    glowColor: 'rgba(168, 85, 247, 0.4)',
+    timeEstimate: '2 min',
+    difficulty: 'Beginner',
+    funFact: 'Maintains daily life activity sequencing and independence.'
+  },
+  {
+    id: 'face-name-memory',
+    title: 'Face & Name Memory',
+    domain: 'memory',
+    domainName: 'Social Memory',
+    description: 'Meet warm, friendly character faces and remember their names.',
+    icon: '🤝',
+    color: '#f43f5e',
+    glowColor: 'rgba(244, 63, 94, 0.4)',
+    timeEstimate: '2 min',
+    difficulty: 'Easy',
+    funFact: 'Activates fusiform face area and social reminiscence pathways.'
+  },
+  {
+    id: 'sound-memory',
+    title: 'Sound Memory',
+    domain: 'attention',
+    domainName: 'Auditory Memory',
+    description: 'Listen to a calming chime or bird chirp and identify the sound you heard.',
+    icon: '🔔',
+    color: '#8b5cf6',
+    glowColor: 'rgba(139, 92, 246, 0.4)',
+    timeEstimate: '2 min',
+    difficulty: 'Beginner',
+    funFact: 'Stimulates auditory discrimination and temporal lobe processing.'
+  },
+  {
+    id: 'number-memory',
+    title: 'Number Memory',
+    domain: 'speed',
+    domainName: 'Digit Span Memory',
+    description: 'Memorize a short sequence of numbers and choose the matching card.',
+    icon: '🔢',
+    color: '#eab308',
+    glowColor: 'rgba(234, 179, 8, 0.4)',
+    timeEstimate: '2 min',
+    difficulty: 'Dynamic',
+    funFact: 'Strengthens phonological loop and numerical working memory.'
+  },
+  {
+    id: 'color-shape-memory',
+    title: 'Color & Shape Memory',
+    domain: 'pattern',
+    domainName: 'Feature Binding',
+    description: 'Memorize colorful geometric shapes and identify which color belongs to each shape.',
+    icon: '🔴',
+    color: '#0ea5e9',
+    glowColor: 'rgba(14, 165, 233, 0.4)',
+    timeEstimate: '2 min',
+    difficulty: 'Easy',
+    funFact: 'Enhances cognitive binding between color and shape features.'
   }
 ];
 
@@ -298,7 +429,7 @@ export const GamesHub: React.FC<GamesHubProps> = ({ onSelectGame, onStartGame })
               <Filter size={16} /> Category:
             </span>
             {[
-              { id: 'all', label: '✨ All 12 Activities', color: 'var(--primary)' },
+              { id: 'all', label: '✨ All 22 Activities', color: 'var(--primary)' },
               { id: 'memory', label: '🌸 Memory', color: '#a855f7' },
               { id: 'attention', label: '🎯 Attention', color: '#6366f1' },
               { id: 'pattern', label: '🔷 Logic & Pattern', color: '#06b6d4' },

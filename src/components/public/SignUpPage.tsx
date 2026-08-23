@@ -4,9 +4,14 @@ import { UserRole } from '../../types';
 import {
   UserPlus,
   Eye,
-  EyeOff
+  EyeOff,
+  ShieldCheck,
+  CheckCircle2,
+  AlertCircle
 } from 'lucide-react';
 import { AppLogo } from '../common/AppLogo';
+import { CountryPhoneInput } from '../common/CountryPhoneInput';
+import { CountryPhoneData } from '../../data/countryPhoneCodes';
 
 interface SignUpPageProps {
   onSuccess: (role: UserRole) => void;
@@ -19,6 +24,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onSuccess, onGoToLogin }
   const [fullName, setFullName] = useState('');
   const [preferredName, setPreferredName] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
+  const [isMobileValid, setIsMobileValid] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState<CountryPhoneData | null>(null);
+
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -67,6 +75,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onSuccess, onGoToLogin }
       return;
     }
 
+    if (!isMobileValid) {
+      setError('Please enter a valid mobile number for the selected country.');
+      return;
+    }
+
     if (password.length < 8) {
       setError('Password must be at least 8 characters long.');
       return;
@@ -96,8 +109,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onSuccess, onGoToLogin }
   };
 
   return (
-    <div className="container" style={{ maxWidth: '560px', padding: 'var(--space-8) var(--space-4)' }}>
-      <div className="card" style={{ padding: 'var(--space-8)', border: '1px solid rgba(99, 102, 241, 0.25)' }}>
+    <div className="container" style={{ maxWidth: '640px', padding: 'var(--space-8) var(--space-4)', minHeight: 'calc(100vh - 160px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="card" style={{ width: '100%', padding: 'var(--space-8)', border: '1px solid rgba(99, 102, 241, 0.25)', boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)' }}>
+        
         {/* Brand Header */}
         <div style={{ textAlign: 'center', marginBottom: 'var(--space-6)' }}>
           <div style={{ display: 'inline-block', marginBottom: 'var(--space-2)' }}>
@@ -115,7 +129,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onSuccess, onGoToLogin }
             Create your PROJUN account
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: 'calc(0.9rem * var(--font-scale))', marginTop: '4px' }}>
-            Cognitive wellness, memory engagement, and sovereign mentor connection
+            Multi-device cognitive wellness with international mobile support
           </p>
         </div>
 
@@ -128,41 +142,46 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onSuccess, onGoToLogin }
               padding: 'var(--space-3)',
               borderRadius: 'var(--radius-md)',
               fontSize: '0.88rem',
-              marginBottom: 'var(--space-4)'
+              marginBottom: 'var(--space-4)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
             }}
           >
-            {error}
+            <AlertCircle size={16} />
+            <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          {/* Full Name */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
-              FULL NAME *
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Enter your full name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              autoComplete="name"
-              required
-            />
-          </div>
+          {/* Full Name & Preferred Name in Responsive Grid */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                FULL NAME *
+              </label>
+              <input
+                type="text"
+                placeholder="Enter your full name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                autoComplete="name"
+                required
+              />
+            </div>
 
-          {/* Preferred Name / Nickname */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
-              PREFERRED CALLING NAME (Optional)
-            </label>
-            <input
-              type="text"
-              placeholder="What should PROJUN call you? (e.g. Grandma, Dad, or first name)"
-              value={preferredName}
-              onChange={(e) => setPreferredName(e.target.value)}
-              autoComplete="nickname"
-            />
+            <div>
+              <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                PREFERRED CALLING NAME
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Grandma, Dad, Alex"
+                value={preferredName}
+                onChange={(e) => setPreferredName(e.target.value)}
+                autoComplete="nickname"
+              />
+            </div>
           </div>
 
           {/* Unique Username */}
@@ -199,22 +218,22 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onSuccess, onGoToLogin }
             )}
           </div>
 
-          {/* Mobile Number */}
+          {/* International Mobile Number with Country Picker */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
-              MOBILE NUMBER * (India +91)
-            </label>
-            <input
-              type="tel"
-              placeholder="+91 98765 43210"
-              value={mobileNumber}
-              onChange={(e) => setMobileNumber(e.target.value)}
-              autoComplete="tel"
+            <CountryPhoneInput
+              id="signup-mobile-input"
+              label="MOBILE NUMBER (ALL COUNTRIES SUPPORTED)"
               required
+              value={mobileNumber}
+              onChange={(full, valid, country) => {
+                setMobileNumber(full);
+                setIsMobileValid(valid);
+                setSelectedCountry(country);
+              }}
             />
           </div>
 
-          {/* Role Selection */}
+          {/* Account Role Selection */}
           <div>
             <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
               ACCOUNT ROLE *
@@ -226,63 +245,64 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onSuccess, onGoToLogin }
             </select>
           </div>
 
-          {/* Password */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
-              PASSWORD * (Min. 8 characters)
-            </label>
-            <div style={{ position: 'relative' }}>
+          {/* Passwords in Responsive Grid */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--space-4)' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                PASSWORD * (Min. 8 chars)
+              </label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Create password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--text-muted)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                CONFIRM PASSWORD *
+              </label>
               <input
                 type={showPassword ? 'text' : 'password'}
-                placeholder="Create a strong password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Re-enter password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
                 autoComplete="new-password"
                 required
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer'
-                }}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
             </div>
-          </div>
-
-          {/* Confirm Password */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
-              CONFIRM PASSWORD *
-            </label>
-            <input
-              type={showPassword ? 'text' : 'password'}
-              placeholder="Re-enter your password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              autoComplete="new-password"
-              required
-            />
           </div>
 
           {/* Submit CTA */}
           <button
             type="submit"
             className="btn btn-primary btn-hero"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !isMobileValid || (usernameStatus.checked && !usernameStatus.available)}
             style={{ width: '100%', marginTop: 'var(--space-2)' }}
           >
             <UserPlus size={18} />
-            <span>CREATE ACCOUNT</span>
+            <span>{isSubmitting ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT & ENTER'}</span>
           </button>
         </form>
 
@@ -293,9 +313,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onSuccess, onGoToLogin }
             <button
               className="btn btn-ghost"
               onClick={onGoToLogin}
-              style={{ color: 'var(--primary)', fontWeight: 700, padding: 0 }}
+              style={{ color: '#38bdf8', fontWeight: 700, padding: 0 }}
             >
-              Sign In here
+              Sign In here →
             </button>
           </p>
         </div>

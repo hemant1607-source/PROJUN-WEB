@@ -22,10 +22,14 @@ import {
   DifficultyLevel,
   MindJourneyStage,
   MoodRating,
-  AppointmentStatus
+  AppointmentStatus,
+  PatientRank,
+  RankHistoryEntry,
+  MentorPerformanceAlert
 } from '../types';
 import { storageService } from '../services/storageService';
 import { aiRecommendationService } from '../services/aiRecommendationService';
+import { rankingService } from '../services/rankingService';
 import { soundService } from '../services/soundService';
 import { nativeService } from '../services/nativeService';
 import { useAuth } from './AuthContext';
@@ -44,6 +48,10 @@ interface AppDataContextType {
   patientMentorConnections: PatientMentorConnection[];
   trustedDoctorsDirectory: TrustedDoctorResource[];
   registeredDoctors: DoctorProfile[];
+  rankHistory: RankHistoryEntry[];
+  mentorAlerts: MentorPerformanceAlert[];
+  newCelebrationRank: PatientRank | null;
+  setNewCelebrationRank: (rank: PatientRank | null) => void;
   
   // Actions
   recordGameSession: (session: Omit<GameSessionResult, 'id' | 'userId' | 'timestamp' | 'mindJourneyProgressAwarded'>) => void;
@@ -59,6 +67,7 @@ interface AppDataContextType {
   rejectConnectionRequest: (requestId: string) => void;
   revokeConnection: (connectionId: string) => void;
   verifyDoctor: (doctorId: string, status: 'VERIFIED' | 'REJECTED' | 'SUSPENDED') => void;
+  markAlertAsRead: (alertId: string) => void;
 }
 
 const AppDataContext = createContext<AppDataContextType | undefined>(undefined);
@@ -111,6 +120,16 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return storageService.getDoctors();
   });
 
+  const [rankHistory, setRankHistory] = useState<RankHistoryEntry[]>(() => {
+    return storageService.getRankHistory(currentUserId);
+  });
+
+  const [mentorAlerts, setMentorAlerts] = useState<MentorPerformanceAlert[]>(() => {
+    return storageService.getMentorAlerts();
+  });
+
+  const [newCelebrationRank, setNewCelebrationRank] = useState<PatientRank | null>(null);
+
   const trustedDoctorsDirectory = storageService.getTrustedDoctorsDirectory();
 
   // Reload data when active user changes
@@ -124,6 +143,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setPatientMentorConnections(storageService.getPatientMentorConnections());
       setRegisteredDoctors(storageService.getDoctors());
       setAuditLogs(storageService.getAuditLogs());
+      setRankHistory(storageService.getRankHistory(currentUser.id));
+      setMentorAlerts(storageService.getMentorAlerts());
     }
   }, [currentUser]);
 
@@ -135,7 +156,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     currentUserId
   );
 
-  // Record Game Session & Award Mind Journey Progress
+  // Record Game Session, Evaluate Rank & Award Progress
   const recordGameSession = useCallback(
     (sessionData: Omit<GameSessionResult, 'id' | 'userId' | 'timestamp' | 'mindJourneyProgressAwarded'>) => {
       const progressAwarded = Math.round((sessionData.accuracy / 100) * 8) + 2; // e.g. +8 progress points
@@ -147,8 +168,26 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         mindJourneyProgressAwarded: progressAwarded
       };
 
+      const prevRank = elderlyProfile.currentRank;
+
       storageService.saveGameSession(newSession);
-      setPastSessions((prev) => [newSession, ...prev]);
+      const updatedSessions = [newSession, ...pastSessions];
+      setPastSessions(updatedSessions);
+
+      // Refresh Profile & Rank
+      const updatedProfile = storageService.getElderlyProfile(currentUserId);
+      setElderlyProfile(updatedProfile);
+      setRankHistory(storageService.getRankHistory(currentUserId));
+      setMentorAlerts(storageService.getMentorAlerts());
+
+      // If promoted, trigger celebration
+      if (prevRank && updatedProfile.currentRank && prevRank !== updatedProfile.currentRank) {
+        const prevIdx = rankingService.getRankIndex(prevRank);
+        const newIdx = rankingService.getRankIndex(updatedProfile.currentRank);
+        if (newIdx > prevIdx) {
+          setNewCelebrationRank(updatedProfile.currentRank);
+        }
+      }
 
       // Update Domain Scores
       const updatedScores = domainScores.map((ds) => {
@@ -166,32 +205,21 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       storageService.saveDomainScores(updatedScores);
       setDomainScores(updatedScores);
 
-      // Update Mind Journey Progress
-      setElderlyProfile((prev) => {
-        const newProgress = Math.min(100, prev.mindJourneyProgress + progressAwarded);
-        let newStage: MindJourneyStage = prev.mindJourneyStage;
-        if (newProgress >= 90) newStage = 'CONNECTING';
-        else if (newProgress >= 75) newStage = 'GROWING';
-        else if (newProgress >= 55) newStage = 'BUILDING';
-        else if (newProgress >= 35) newStage = 'PRACTICING';
-        else if (newProgress >= 15) newStage = 'EXPLORING';
-
-        const updated: ElderlyProfile = {
-          ...prev,
-          mindJourneyProgress: newProgress,
-          mindJourneyStage: newStage,
-          streakDays: prev.completedToday ? prev.streakDays : prev.streakDays + 1,
-          completedToday: true,
-          overallCognitiveIndex: Math.min(100, Math.round(updatedScores.reduce((a, b) => a + b.currentScore, 0) / updatedScores.length))
-        };
-        storageService.saveElderlyProfile(updated);
-        return updated;
-      });
-
-      storageService.logAudit(currentUserId, currentUser?.fullName || 'Patient', 'ELDERLY_USER', 'GAME_COMPLETED', `Completed ${sessionData.gameTitle} with ${sessionData.accuracy}% accuracy`);
+      storageService.logAudit(
+        currentUserId,
+        currentUser?.fullName || 'Patient',
+        'ELDERLY_USER',
+        'GAME_COMPLETED',
+        `Completed ${sessionData.gameTitle} with ${sessionData.accuracy}% accuracy`
+      );
     },
-    [currentUserId, currentUser, domainScores]
+    [currentUserId, currentUser, domainScores, pastSessions, elderlyProfile.currentRank]
   );
+
+  const markAlertAsRead = useCallback((alertId: string) => {
+    storageService.markMentorAlertRead(alertId);
+    setMentorAlerts(storageService.getMentorAlerts());
+  }, []);
 
   const toggleReminder = useCallback((id: string) => {
     setReminders((prev) => {
@@ -199,12 +227,9 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const isNowCompleted = target ? !target.completed : false;
       const updated = prev.map((r) => (r.id === id ? { ...r, completed: isNowCompleted } : r));
       storageService.saveReminders(currentUserId, updated);
-      soundService.playTap(true);
-      nativeService.hapticTap();
       if (isNowCompleted) {
-        nativeService.cancelReminder(id);
-      } else if (target) {
-        nativeService.scheduleReminder({ ...target, completed: false });
+        soundService.playSuccess(true);
+        nativeService.hapticSuccess();
       }
       return updated;
     });
@@ -221,20 +246,18 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setReminders((prev) => {
       const updated = [newRem, ...prev];
       storageService.saveReminders(currentUserId, updated);
-      soundService.playSuccess(true);
-      nativeService.hapticSuccess();
-      nativeService.scheduleReminder(newRem);
       return updated;
     });
+    soundService.playSuccess(true);
   }, [currentUserId]);
 
   const deleteReminder = useCallback((id: string) => {
     setReminders((prev) => {
       const updated = prev.filter((r) => r.id !== id);
       storageService.saveReminders(currentUserId, updated);
-      nativeService.cancelReminder(id);
       return updated;
     });
+    soundService.playTap(true);
   }, [currentUserId]);
 
   const addMoodEntry = useCallback((rating: MoodRating, note?: string) => {
@@ -248,9 +271,9 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setMoodEntries((prev) => {
       const updated = [newEntry, ...prev];
       storageService.saveMoodEntries(currentUserId, updated);
-      soundService.playTap(true);
       return updated;
     });
+    soundService.playSuccess(true);
   }, [currentUserId]);
 
   const addMemoryPhoto = useCallback((photo: Omit<MemoryPhoto, 'id' | 'userId' | 'createdAt'>) => {
@@ -263,9 +286,9 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setMemoryPhotos((prev) => {
       const updated = [newPhoto, ...prev];
       storageService.saveMemoryPhotos(currentUserId, updated);
-      soundService.playSuccess(true);
       return updated;
     });
+    soundService.playSuccess(true);
   }, [currentUserId]);
 
   const deleteMemoryPhoto = useCallback((id: string) => {
@@ -274,9 +297,11 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       storageService.saveMemoryPhotos(currentUserId, updated);
       return updated;
     });
+    soundService.playTap(true);
   }, [currentUserId]);
 
   const sendMessage = useCallback((recipientId: string, recipientName: string, content: string) => {
+    if (!content.trim()) return;
     const newMsg: Message = {
       id: `msg_${Date.now()}`,
       senderId: currentUserId,
@@ -284,32 +309,31 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       senderRole: currentUser?.role || 'ELDERLY_USER',
       recipientId,
       recipientName,
-      content,
+      content: content.trim(),
       timestamp: new Date().toISOString(),
       read: false
     };
     setMessages((prev) => {
-      const updated = [...prev, newMsg];
+      const updated = [newMsg, ...prev];
       storageService.saveMessages(updated);
-      soundService.playTap(true);
       return updated;
     });
+    soundService.playSuccess(true);
   }, [currentUserId, currentUser]);
 
   const sendConnectionRequest = useCallback((targetUsername: string, type: 'MENTOR_LINK' | 'DOCTOR_LINK', relationship?: string) => {
-    if (!currentUser) return { success: false, error: 'You must be logged in.' };
+    if (!currentUser) return { success: false, error: 'Not logged in.' };
     const res = storageService.sendConnectionRequest({
       fromUser: currentUser,
       targetUsername,
       type,
       relationship
     });
-    if (res.success && res.request) {
-      setConnectionRequests((prev) => [res.request!, ...prev]);
+    if (res.success) {
+      setConnectionRequests(storageService.getConnectionRequests());
       soundService.playSuccess(true);
-      return { success: true };
     }
-    return { success: false, error: res.error || 'Failed to send request.' };
+    return res;
   }, [currentUser]);
 
   const acceptConnectionRequest = useCallback((requestId: string) => {
@@ -325,6 +349,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const success = storageService.rejectConnectionRequest(requestId);
     if (success) {
       setConnectionRequests(storageService.getConnectionRequests());
+      soundService.playTap(true);
     }
   }, []);
 
@@ -358,6 +383,10 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         patientMentorConnections,
         trustedDoctorsDirectory,
         registeredDoctors,
+        rankHistory,
+        mentorAlerts,
+        newCelebrationRank,
+        setNewCelebrationRank,
         recordGameSession,
         toggleReminder,
         addReminder,
@@ -370,7 +399,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         acceptConnectionRequest,
         rejectConnectionRequest,
         revokeConnection,
-        verifyDoctor
+        verifyDoctor,
+        markAlertAsRead
       }}
     >
       {children}

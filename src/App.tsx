@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AccessibilityProvider, useAccessibility } from './context/AccessibilityContext';
 import { AppDataProvider, useAppData } from './context/AppDataContext';
+import { I18nProvider } from './context/I18nContext';
 import { GameType, UserRole } from './types';
 import { nativeService } from './services/nativeService';
 
@@ -379,9 +380,11 @@ export function App() {
   return (
     <AuthProvider>
       <AccessibilityProvider>
-        <AppDataProvider>
-          <MainAppContent />
-        </AppDataProvider>
+        <I18nProvider>
+          <AppDataProvider>
+            <MainAppContent />
+          </AppDataProvider>
+        </I18nProvider>
       </AccessibilityProvider>
     </AuthProvider>
   );

@@ -10,23 +10,32 @@ import {
   Eye,
   EyeOff,
   RefreshCw,
-  Smartphone
+  Smartphone,
+  Send,
+  Lock
 } from 'lucide-react';
 import { AppLogo } from '../common/AppLogo';
+import { CountryPhoneInput } from '../common/CountryPhoneInput';
+import { CountryPhoneData } from '../../data/countryPhoneCodes';
 
 interface ForgotPasswordPageProps {
   onGoToLogin: () => void;
 }
 
 type ResetStep = 'IDENTIFIER' | 'OTP' | 'NEW_PASSWORD' | 'SUCCESS';
+type RecoveryMethod = 'MOBILE' | 'USERNAME';
 
 export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLogin }) => {
   const { generateResetOTP, verifyResetOTP, resetPassword } = useAuth();
 
   const [step, setStep] = useState<ResetStep>('IDENTIFIER');
+  const [recoveryMethod, setRecoveryMethod] = useState<RecoveryMethod>('MOBILE');
   const [identifier, setIdentifier] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [isMobileValid, setIsMobileValid] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState<CountryPhoneData | null>(null);
+  
   const [maskedPhone, setMaskedPhone] = useState('');
-  const [generatedOTP, setGeneratedOTP] = useState<string | null>(null);
   const [otpInput, setOtpInput] = useState('');
   
   const [newPassword, setNewPassword] = useState('');
@@ -34,6 +43,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
   const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [resendTimer, setResendTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
@@ -51,28 +61,36 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
     return () => clearInterval(interval);
   }, [step, resendTimer]);
 
-  // Step 1: Send OTP
+  // Step 1: Send Real SMS OTP
   const handleRequestOTP = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
 
-    if (!identifier.trim()) {
-      setError('Please enter your username or registered mobile number.');
+    const targetIdentifier = recoveryMethod === 'MOBILE' ? mobileNumber.trim() : identifier.trim();
+
+    if (!targetIdentifier) {
+      setError(recoveryMethod === 'MOBILE' ? 'Please enter your registered mobile number.' : 'Please enter your registered username.');
+      return;
+    }
+
+    if (recoveryMethod === 'MOBILE' && !isMobileValid) {
+      setError('Please enter a valid mobile number for the selected country.');
       return;
     }
 
     setIsSubmitting(true);
-    const result = generateResetOTP(identifier.trim());
+    const result = generateResetOTP(targetIdentifier);
     setIsSubmitting(false);
 
-    if (result.success && result.otp) {
-      setGeneratedOTP(result.otp);
-      setMaskedPhone(result.maskedTarget || 'Registered Mobile');
+    if (result.success) {
+      setMaskedPhone(result.maskedTarget || targetIdentifier);
+      setSuccessMessage(result.message || 'SMS OTP dispatched successfully to your phone.');
       setResendTimer(60);
       setCanResend(false);
       setStep('OTP');
     } else {
-      setError(result.error || 'Account not found. Please verify details.');
+      setError(result.error || 'Account not found. Please verify details or create an account.');
     }
   };
 
@@ -82,33 +100,37 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
     setError(null);
 
     if (otpInput.trim().length !== 6) {
-      setError('Please enter the full 6-digit numeric OTP.');
+      setError('Please enter the full 6-digit numeric OTP code received on your phone.');
       return;
     }
 
+    const targetIdentifier = recoveryMethod === 'MOBILE' ? mobileNumber.trim() : identifier.trim();
+
     setIsSubmitting(true);
-    const result = verifyResetOTP(identifier.trim(), otpInput.trim());
+    const result = verifyResetOTP(targetIdentifier, otpInput.trim());
     setIsSubmitting(false);
 
     if (result.success) {
       setStep('NEW_PASSWORD');
     } else {
-      setError(result.error || 'Invalid OTP code.');
+      setError(result.error || 'Invalid OTP code. Please check your SMS and try again.');
     }
   };
 
-  // Resend OTP
+  // Resend OTP via SMS
   const handleResendOTP = () => {
     if (!canResend) return;
     setError(null);
-    const result = generateResetOTP(identifier.trim());
-    if (result.success && result.otp) {
-      setGeneratedOTP(result.otp);
+    const targetIdentifier = recoveryMethod === 'MOBILE' ? mobileNumber.trim() : identifier.trim();
+    
+    const result = generateResetOTP(targetIdentifier);
+    if (result.success) {
       setResendTimer(60);
       setCanResend(false);
       setOtpInput('');
+      setSuccessMessage(result.message || 'A fresh SMS OTP has been sent to your phone.');
     } else {
-      setError(result.error || 'Failed to resend OTP.');
+      setError(result.error || 'Failed to resend SMS OTP.');
     }
   };
 
@@ -127,8 +149,10 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
       return;
     }
 
+    const targetIdentifier = recoveryMethod === 'MOBILE' ? mobileNumber.trim() : identifier.trim();
+
     setIsSubmitting(true);
-    const result = resetPassword(identifier.trim(), otpInput.trim(), newPassword);
+    const result = resetPassword(targetIdentifier, otpInput.trim(), newPassword);
     setIsSubmitting(false);
 
     if (result.success) {
@@ -139,8 +163,8 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
   };
 
   return (
-    <div className="container" style={{ maxWidth: '540px', padding: 'var(--space-8) var(--space-4)', minHeight: 'calc(100vh - 160px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div className="card" style={{ width: '100%', padding: 'var(--space-8)', border: '1px solid rgba(99, 102, 241, 0.25)' }}>
+    <div className="container" style={{ maxWidth: '580px', padding: 'var(--space-8) var(--space-4)', minHeight: 'calc(100vh - 160px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="card" style={{ width: '100%', padding: 'var(--space-8)', border: '1px solid rgba(99, 102, 241, 0.25)', boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)' }}>
         
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 'var(--space-6)' }}>
@@ -156,53 +180,40 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
             />
           </div>
           <h1 style={{ fontSize: 'calc(1.5rem * var(--font-scale))', fontWeight: 800 }}>
-            {step === 'IDENTIFIER' && 'Forgot Password'}
-            {step === 'OTP' && 'Verify 6-Digit OTP'}
+            {step === 'IDENTIFIER' && 'Reset Password'}
+            {step === 'OTP' && 'Verify Phone SMS OTP'}
             {step === 'NEW_PASSWORD' && 'Set New Password'}
             {step === 'SUCCESS' && 'Password Reset Complete!'}
           </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 'calc(0.88rem * var(--font-scale))', marginTop: '4px' }}>
-            {step === 'IDENTIFIER' && 'Recover your PROJUN account with mobile OTP verification'}
-            {step === 'OTP' && `Enter the 6-digit code sent to ${maskedPhone}`}
-            {step === 'NEW_PASSWORD' && 'Create a strong, new password for your account'}
-            {step === 'SUCCESS' && 'Your credentials have been securely updated.'}
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'calc(0.9rem * var(--font-scale))', marginTop: '4px' }}>
+            {step === 'IDENTIFIER' && 'Recover your account with international mobile SMS verification'}
+            {step === 'OTP' && `Enter the 6-digit security code delivered to ${maskedPhone}`}
+            {step === 'NEW_PASSWORD' && 'Create a strong new password for your account'}
+            {step === 'SUCCESS' && 'Your credentials have been securely updated across all devices.'}
           </p>
         </div>
 
-        {/* Live OTP Notification Simulation Banner */}
-        {step === 'OTP' && generatedOTP && (
+        {/* Success Alert */}
+        {successMessage && step === 'OTP' && (
           <div
             style={{
-              backgroundColor: 'rgba(56, 189, 248, 0.12)',
-              border: '1px solid rgba(56, 189, 248, 0.3)',
-              borderRadius: 'var(--radius-md)',
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              border: '1px solid #10b981',
+              color: '#6ee7b7',
               padding: 'var(--space-3) var(--space-4)',
-              marginBottom: 'var(--space-5)',
+              borderRadius: 'var(--radius-md)',
+              fontSize: '0.88rem',
+              marginBottom: 'var(--space-4)',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 'var(--space-3)'
+              gap: '10px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Smartphone size={20} color="#38bdf8" />
-              <div>
-                <div style={{ fontSize: '0.78rem', color: '#7dd3fc', fontWeight: 700, textTransform: 'uppercase' }}>
-                  SMS Gateway Verification OTP
-                </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, letterSpacing: '0.15em', color: '#ffffff' }}>
-                  {generatedOTP}
-                </div>
-              </div>
+            <Smartphone size={20} color="#10b981" />
+            <div>
+              <strong style={{ display: 'block', color: '#ffffff' }}>SMS Code Dispatched</strong>
+              <span>{successMessage}</span>
             </div>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={() => setOtpInput(generatedOTP)}
-              style={{ fontSize: '0.78rem', padding: '4px 10px', minHeight: 'auto' }}
-            >
-              Auto-Fill
-            </button>
           </div>
         )}
 
@@ -227,63 +238,125 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
           </div>
         )}
 
-        {/* STEP 1: Enter Identifier */}
+        {/* STEP 1: Enter Identifier / Phone */}
         {step === 'IDENTIFIER' && (
-          <form onSubmit={handleRequestOTP} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
-                Username or Registered Mobile Number *
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. your_username or +91 9876543210"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                autoComplete="username"
-                required
-                autoFocus
-              />
+          <div>
+            {/* Tab switch between Mobile Number and Username */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '8px',
+                backgroundColor: 'rgba(15, 23, 42, 0.7)',
+                padding: '4px',
+                borderRadius: 'var(--radius-md)',
+                marginBottom: 'var(--space-5)',
+                border: '1px solid var(--border)'
+              }}
+            >
+              <button
+                type="button"
+                className={`btn ${recoveryMethod === 'MOBILE' ? 'btn-primary' : 'btn-ghost'}`}
+                onClick={() => setRecoveryMethod('MOBILE')}
+                style={{ fontSize: '0.85rem', padding: '8px 12px' }}
+              >
+                <Smartphone size={16} />
+                <span>Mobile Number</span>
+              </button>
+              <button
+                type="button"
+                className={`btn ${recoveryMethod === 'USERNAME' ? 'btn-primary' : 'btn-ghost'}`}
+                onClick={() => setRecoveryMethod('USERNAME')}
+                style={{ fontSize: '0.85rem', padding: '8px 12px' }}
+              >
+                <KeyRound size={16} />
+                <span>Username</span>
+              </button>
             </div>
 
-            <button
-              type="submit"
-              className="btn btn-primary btn-hero"
-              disabled={isSubmitting}
-              style={{ width: '100%', marginTop: 'var(--space-2)' }}
-            >
-              <KeyRound size={18} />
-              <span>SEND 6-DIGIT OTP</span>
-            </button>
-          </form>
+            <form onSubmit={handleRequestOTP} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+              {recoveryMethod === 'MOBILE' ? (
+                <div>
+                  <CountryPhoneInput
+                    id="reset-phone-input"
+                    label="REGISTERED MOBILE NUMBER (ALL COUNTRIES)"
+                    required
+                    autoFocus
+                    value={mobileNumber}
+                    onChange={(full, valid, country) => {
+                      setMobileNumber(full);
+                      setIsMobileValid(valid);
+                      setSelectedCountry(country);
+                    }}
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+                    ACCOUNT USERNAME *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Enter your PROJUN username"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    autoComplete="username"
+                    required
+                    autoFocus
+                  />
+                  <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '4px' }}>
+                    We will dispatch a secure SMS verification code to your registered mobile.
+                  </span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="btn btn-primary btn-hero"
+                disabled={isSubmitting || (recoveryMethod === 'MOBILE' && !isMobileValid)}
+                style={{ width: '100%', marginTop: 'var(--space-2)' }}
+              >
+                <Send size={18} />
+                <span>{isSubmitting ? 'SENDING SMS...' : 'SEND SMS OTP TO PHONE'}</span>
+              </button>
+            </form>
+          </div>
         )}
 
-        {/* STEP 2: Enter & Verify OTP */}
+        {/* STEP 2: Enter & Verify SMS OTP */}
         {step === 'OTP' && (
           <form onSubmit={handleVerifyOTP} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
-                6-Digit Security OTP Code *
+                6-DIGIT SMS VERIFICATION CODE *
               </label>
               <input
-                type="text"
+                type="tel"
+                inputMode="numeric"
                 maxLength={6}
+                pattern="[0-9]*"
                 placeholder="• • • • • •"
                 value={otpInput}
-                onChange={(e) => setOtpInput(e.target.value.replace(/[^0-9]/g, ''))}
+                onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
                 style={{
-                  fontSize: '1.4rem',
-                  letterSpacing: '0.35em',
+                  fontSize: '1.6rem',
+                  letterSpacing: '0.4em',
                   textAlign: 'center',
-                  fontWeight: 800
+                  fontWeight: 800,
+                  padding: '14px',
+                  backgroundColor: 'rgba(15, 23, 42, 0.9)'
                 }}
                 required
                 autoFocus
               />
+              <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '6px', textAlign: 'center' }}>
+                Please check your mobile phone messages for the 6-digit code.
+              </span>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.85rem', flexWrap: 'wrap', gap: '8px' }}>
               <span style={{ color: 'var(--text-muted)' }}>
-                Code valid for 5 minutes
+                Valid for 5 minutes
               </span>
               <button
                 type="button"
@@ -297,8 +370,8 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
                 }}
               >
                 {canResend ? (
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <RefreshCw size={14} /> Resend OTP
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#38bdf8', fontWeight: 700 }}>
+                    <RefreshCw size={14} /> Resend SMS Code
                   </span>
                 ) : (
                   <span>Resend in {resendTimer}s</span>
@@ -309,11 +382,24 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
             <button
               type="submit"
               className="btn btn-primary btn-hero"
-              disabled={isSubmitting}
+              disabled={isSubmitting || otpInput.length !== 6}
               style={{ width: '100%', marginTop: 'var(--space-2)' }}
             >
               <ShieldCheck size={18} />
-              <span>VERIFY OTP CODE</span>
+              <span>{isSubmitting ? 'VERIFYING...' : 'VERIFY CODE & CONTINUE'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                setStep('IDENTIFIER');
+                setError(null);
+                setSuccessMessage(null);
+              }}
+              style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}
+            >
+              ← Change Mobile Number / Username
             </button>
           </form>
         )}
@@ -323,12 +409,12 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
           <form onSubmit={handleResetPassword} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
-                NEW PASSWORD * (Min. 8 characters)
+                NEW PASSWORD *
               </label>
               <div style={{ position: 'relative' }}>
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Enter your new secure password"
+                  placeholder="At least 8 characters"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   autoComplete="new-password"
@@ -374,63 +460,54 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onGoToLo
               disabled={isSubmitting}
               style={{ width: '100%', marginTop: 'var(--space-2)' }}
             >
-              <CheckCircle2 size={18} />
-              <span>UPDATE & SAVE PASSWORD</span>
+              <Lock size={18} />
+              <span>{isSubmitting ? 'UPDATING...' : 'UPDATE PASSWORD'}</span>
             </button>
           </form>
         )}
 
-        {/* STEP 4: Success */}
+        {/* STEP 4: Success Message */}
         {step === 'SUCCESS' && (
-          <div style={{ textAlign: 'center', padding: 'var(--space-4) 0' }}>
-            <div
-              style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(52, 211, 153, 0.15)',
-                border: '2px solid #34d399',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto var(--space-4)'
-              }}
-            >
-              <CheckCircle2 size={36} color="#34d399" />
+          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '72px', height: '72px', borderRadius: '50%', backgroundColor: 'rgba(52, 211, 153, 0.15)', margin: '0 auto', border: '2px solid #34d399' }}>
+              <CheckCircle2 size={38} color="#34d399" />
             </div>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '8px' }}>
-              Password Changed Successfully
-            </h3>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: 'var(--space-6)' }}>
-              Your account password has been updated. You can now log in to your account with your new credentials.
-            </p>
+
+            <div>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '6px', color: '#ffffff' }}>
+                Password Updated Successfully
+              </h3>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.6 }}>
+                Your account password has been updated in the cloud database. You can now sign in with your new credentials on any mobile device or PC.
+              </p>
+            </div>
+
             <button
               type="button"
               className="btn btn-primary btn-hero"
               onClick={onGoToLogin}
               style={{ width: '100%' }}
             >
-              <span>PROCEED TO SIGN IN</span>
+              <span>RETURN TO LOGIN</span>
               <ArrowRight size={18} />
             </button>
           </div>
         )}
 
-        {/* Footer Link */}
+        {/* Footer Navigation */}
         {step !== 'SUCCESS' && (
           <div style={{ marginTop: 'var(--space-6)', textAlign: 'center', borderTop: '1px solid var(--border)', paddingTop: 'var(--space-4)' }}>
             <button
               type="button"
               className="btn btn-ghost"
               onClick={onGoToLogin}
-              style={{ color: 'var(--primary)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              style={{ color: '#38bdf8', fontSize: '0.88rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               <ArrowLeft size={16} />
-              <span>Back to Sign In</span>
+              <span>Back to Login</span>
             </button>
           </div>
         )}
-
       </div>
     </div>
   );

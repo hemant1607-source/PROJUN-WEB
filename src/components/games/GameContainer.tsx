@@ -5,6 +5,7 @@ import { useAppData } from '../../context/AppDataContext';
 import { getGameDisplayName } from '../../services/aiRecommendationService';
 import { GameResultModal } from './GameResultModal';
 
+// 12 Original Cognitive Games
 import { MemoryMatchGame } from './MemoryMatchGame';
 import { PictureRecallGame } from './PictureRecallGame';
 import { WordRecallGame } from './WordRecallGame';
@@ -18,7 +19,19 @@ import { CategorySortingGame } from './CategorySortingGame';
 import { FamilyPhotoRecallGame } from './FamilyPhotoRecallGame';
 import { DailyRoutineSequencingGame } from './DailyRoutineSequencingGame';
 
-import { X, Volume2, Play, Sparkles } from 'lucide-react';
+// 10 New Games (13 to 22)
+import { MemoryPairsGame } from './MemoryPairsGame';
+import { WhatChangedGame } from './WhatChangedGame';
+import { RememberOrderGame } from './RememberOrderGame';
+import { FindDifferentGame } from './FindDifferentGame';
+import { DailyObjectMemoryGame } from './DailyObjectMemoryGame';
+import { SimpleRoutineOrderGame } from './SimpleRoutineOrderGame';
+import { FaceNameMemoryGame } from './FaceNameMemoryGame';
+import { SoundMemoryGame } from './SoundMemoryGame';
+import { NumberMemoryGame } from './NumberMemoryGame';
+import { ColorShapeMemoryGame } from './ColorShapeMemoryGame';
+
+import { X, Volume2, Play } from 'lucide-react';
 
 interface GameContainerProps {
   gameType: GameType;
@@ -35,19 +48,20 @@ interface MetaInfo {
 }
 
 const META: Record<GameType, MetaInfo> = {
+  // 12 Original Games
   'memory-match': {
-    icon: '🧠',
+    icon: '🌸',
     domain: 'memory',
     domainName: 'Visual & Spatial Memory',
     shortDesc: 'Find matching botanical and fruit cards. Take all the time you need.',
     audioPrompt: 'Welcome to Memory Match. Tap cards to turn them over and find matching pairs. Take your time.'
   },
   'picture-recall': {
-    icon: '🖼️',
+    icon: '🏡',
     domain: 'memory',
     domainName: 'Visual Scene Recall',
-    shortDesc: 'Observe the cozy garden scene for a few seconds, then recall the items present.',
-    audioPrompt: 'Welcome to Picture Recall. Observe the garden scene, then tap the items that were in the picture.'
+    shortDesc: 'Observe the cozy courtyard scene for a few seconds, then recall the items present.',
+    audioPrompt: 'Welcome to Picture Recall. Observe the scene, then tap the items that were in the picture.'
   },
   'word-recall': {
     icon: '📖',
@@ -71,7 +85,7 @@ const META: Record<GameType, MetaInfo> = {
     audioPrompt: 'Welcome to Pattern Recognition. Find the shape that completes the pattern rhythm.'
   },
   'simple-calculation': {
-    icon: '🌱',
+    icon: '🌻',
     domain: 'speed',
     domainName: 'Processing Speed',
     shortDesc: 'Count the golden sunflowers and fresh fruits in your peaceful garden.',
@@ -118,6 +132,78 @@ const META: Record<GameType, MetaInfo> = {
     domainName: 'Routine Planning',
     shortDesc: 'Arrange the steps of brewing morning tea or daily routines in proper order.',
     audioPrompt: 'Welcome to Routine Sequencing. Tap each step in the order they happen from start to finish.'
+  },
+
+  // 10 New Games (13 to 22)
+  'memory-pairs': {
+    icon: '🧠',
+    domain: 'memory',
+    domainName: 'Visual Memory Pairs',
+    shortDesc: 'Remember the revealed symbols and find matching pairs in the grid.',
+    audioPrompt: 'Welcome to Memory Pairs. Memorize the cards and tap the matching pairs.'
+  },
+  'what-changed': {
+    icon: '🔍',
+    domain: 'attention',
+    domainName: 'Scene Attention',
+    shortDesc: 'Observe the scene closely and identify which object changed or disappeared.',
+    audioPrompt: 'Welcome to What Changed. Observe the scene and spot which object changed.'
+  },
+  'remember-order': {
+    icon: '➡️',
+    domain: 'memory',
+    domainName: 'Sequential Recall',
+    shortDesc: 'Memorize the sequence of items, then reproduce their exact order.',
+    audioPrompt: 'Welcome to Remember the Order. Remember the items in sequence and tap them in order.'
+  },
+  'find-different': {
+    icon: '🎯',
+    domain: 'attention',
+    domainName: 'Visual Discrimination',
+    shortDesc: 'Scan the grid and tap the one item that is different from the others.',
+    audioPrompt: 'Welcome to Find the Different One. Tap the object that looks unique.'
+  },
+  'daily-object-memory': {
+    icon: '☕',
+    domain: 'memory',
+    domainName: 'Everyday Object Memory',
+    shortDesc: 'Recall familiar everyday items like tea cups, keys, and clocks.',
+    audioPrompt: 'Welcome to Daily Object Memory. Remember the everyday objects shown on the table.'
+  },
+  'simple-routine-order': {
+    icon: '🌅',
+    domain: 'executive',
+    domainName: 'Daily Routine Order',
+    shortDesc: 'Arrange familiar daily activities from morning to evening in order.',
+    audioPrompt: 'Welcome to Simple Routine Order. Arrange the daily activities from start to finish.'
+  },
+  'face-name-memory': {
+    icon: '🤝',
+    domain: 'memory',
+    domainName: 'Social Reminiscence',
+    shortDesc: 'Meet friendly companions and remember their faces and names.',
+    audioPrompt: 'Welcome to Face and Name Memory. Remember your friendly companions and their names.'
+  },
+  'sound-memory': {
+    icon: '🔔',
+    domain: 'attention',
+    domainName: 'Auditory Memory',
+    shortDesc: 'Listen to a gentle sound and recognize which sound you heard.',
+    audioPrompt: 'Welcome to Sound Memory. Listen carefully to the gentle sound and identify it.'
+  },
+  'number-memory': {
+    icon: '🔢',
+    domain: 'speed',
+    domainName: 'Working Memory Digits',
+    shortDesc: 'Memorize short number sequences and select the correct match.',
+    audioPrompt: 'Welcome to Number Memory. Remember the short number sequence shown on screen.'
+  },
+  'color-shape-memory': {
+    icon: '🔴',
+    domain: 'pattern',
+    domainName: 'Feature Binding',
+    shortDesc: 'Remember the vibrant colors and shapes, then match the right combination.',
+    audioPrompt: 'Welcome to Color and Shape Memory. Remember which color belongs to each shape.'
   }
 };
 
@@ -139,7 +225,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({
     feedbackMessage: string;
   } | null>(null);
 
-  const meta = META[gameType] || META['memory-match'];
+  const meta = META[gameType] || META['memory-pairs'];
 
   useEffect(() => {
     if (gameState === 'instructions') {
@@ -259,6 +345,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({
 
           {gameState === 'playing' && (
             <>
+              {/* 12 Original Games */}
               {gameType === 'memory-match' && <MemoryMatchGame difficulty={difficulty} onComplete={handleComplete} />}
               {gameType === 'picture-recall' && <PictureRecallGame difficulty={difficulty} onComplete={handleComplete} />}
               {gameType === 'word-recall' && <WordRecallGame difficulty={difficulty} onComplete={handleComplete} />}
@@ -271,6 +358,18 @@ export const GameContainer: React.FC<GameContainerProps> = ({
               {gameType === 'category-sorting' && <CategorySortingGame difficulty={difficulty} onComplete={handleComplete} />}
               {gameType === 'family-photo-recall' && <FamilyPhotoRecallGame difficulty={difficulty} onComplete={handleComplete} />}
               {gameType === 'routine-sequencing' && <DailyRoutineSequencingGame difficulty={difficulty} onComplete={handleComplete} />}
+
+              {/* 10 New Games (13 to 22) */}
+              {gameType === 'memory-pairs' && <MemoryPairsGame difficulty={difficulty} onComplete={handleComplete} />}
+              {gameType === 'what-changed' && <WhatChangedGame difficulty={difficulty} onComplete={handleComplete} />}
+              {gameType === 'remember-order' && <RememberOrderGame difficulty={difficulty} onComplete={handleComplete} />}
+              {gameType === 'find-different' && <FindDifferentGame difficulty={difficulty} onComplete={handleComplete} />}
+              {gameType === 'daily-object-memory' && <DailyObjectMemoryGame difficulty={difficulty} onComplete={handleComplete} />}
+              {gameType === 'simple-routine-order' && <SimpleRoutineOrderGame difficulty={difficulty} onComplete={handleComplete} />}
+              {gameType === 'face-name-memory' && <FaceNameMemoryGame difficulty={difficulty} onComplete={handleComplete} />}
+              {gameType === 'sound-memory' && <SoundMemoryGame difficulty={difficulty} onComplete={handleComplete} />}
+              {gameType === 'number-memory' && <NumberMemoryGame difficulty={difficulty} onComplete={handleComplete} />}
+              {gameType === 'color-shape-memory' && <ColorShapeMemoryGame difficulty={difficulty} onComplete={handleComplete} />}
             </>
           )}
 

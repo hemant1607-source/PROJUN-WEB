@@ -11,6 +11,7 @@ export type CognitiveDomain =
   | 'executive';
 
 export type GameType = 
+  // 12 Original Cognitive Games
   | 'memory-match' 
   | 'picture-recall' 
   | 'word-recall' 
@@ -22,7 +23,18 @@ export type GameType =
   | 'attention-challenge' 
   | 'category-sorting' 
   | 'family-photo-recall' 
-  | 'routine-sequencing';
+  | 'routine-sequencing'
+  // 10 New Patient-Friendly Games (13 to 22)
+  | 'memory-pairs'
+  | 'what-changed'
+  | 'remember-order'
+  | 'find-different'
+  | 'daily-object-memory'
+  | 'simple-routine-order'
+  | 'face-name-memory'
+  | 'sound-memory'
+  | 'number-memory'
+  | 'color-shape-memory';
 
 export type DifficultyLevel = 'beginner' | 'easy' | 'moderate' | 'advanced';
 
@@ -36,6 +48,85 @@ export type MindJourneyStage =
 
 export type TrendStatus = 'improving' | 'stable' | 'needs-practice';
 
+// --- 18-Level Progressive Ranking System ---
+export type RankTier = 
+  | 'BEGINNER' 
+  | 'ALPHA' 
+  | 'BETA' 
+  | 'GAMMA' 
+  | 'MASTER' 
+  | 'PERFECTION';
+
+export type PatientRank = 
+  | 'BEGINNER_1' 
+  | 'BEGINNER_2' 
+  | 'BEGINNER_3' 
+  | 'ALPHA_1' 
+  | 'ALPHA_2' 
+  | 'ALPHA_3' 
+  | 'BETA_1' 
+  | 'BETA_2' 
+  | 'BETA_3' 
+  | 'GAMMA_1' 
+  | 'GAMMA_2' 
+  | 'GAMMA_3' 
+  | 'MASTER_1' 
+  | 'MASTER_2' 
+  | 'MASTER_3' 
+  | 'PERFECTION_1' 
+  | 'PERFECTION_2' 
+  | 'PERFECTION_3';
+
+export interface RankHistoryEntry {
+  id: string;
+  userId: string;
+  previousRank: PatientRank;
+  newRank: PatientRank;
+  performanceScore: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface MentorPerformanceAlert {
+  id: string;
+  mentorId: string;
+  patientId: string;
+  patientName: string;
+  type: 'RANK_DROP' | 'RANK_PROMOTION' | 'PERFORMANCE_DECLINE' | 'PERFORMANCE_IMPROVEMENT';
+  severity: 'low' | 'medium' | 'high';
+  title: string;
+  message: string;
+  previousRank?: PatientRank;
+  newRank?: PatientRank;
+  recentAccuracy?: number;
+  recentResponseTime?: number;
+  read: boolean;
+  createdAt: string;
+}
+
+// 20 Supported Global Languages
+export type SupportedLanguage = 
+  | 'en' // English
+  | 'hi' // Hindi
+  | 'es' // Spanish
+  | 'fr' // French
+  | 'de' // German
+  | 'pt' // Portuguese
+  | 'it' // Italian
+  | 'ar' // Arabic (RTL)
+  | 'zh' // Chinese
+  | 'ja' // Japanese
+  | 'ko' // Korean
+  | 'bn' // Bengali
+  | 'mr' // Marathi
+  | 'te' // Telugu
+  | 'ta' // Tamil
+  | 'gu' // Gujarati
+  | 'kn' // Kannada
+  | 'ml' // Malayalam
+  | 'pa' // Punjabi
+  | 'ur'; // Urdu (RTL)
+
 export interface User {
   id: string;
   fullName: string;
@@ -46,6 +137,10 @@ export interface User {
   role: UserRole;
   avatar?: string;
   preferredName?: string;
+  language?: SupportedLanguage;
+  currentRank?: PatientRank;
+  rankScore?: number;
+  rankProgress?: number;
   createdAt: string;
 }
 
@@ -147,6 +242,10 @@ export interface ElderlyProfile {
   mindJourneyStage: MindJourneyStage;
   mindJourneyProgress: number; // 0 - 100
   favoriteActivity: GameType;
+  currentRank: PatientRank;
+  rankScore: number; // 0 - 100 overall performance score
+  rankProgress: number; // 0 - 100% progress toward next rank
+  performanceTrend: TrendStatus;
   emergencyContact: {
     name: string;
     relationship: string;

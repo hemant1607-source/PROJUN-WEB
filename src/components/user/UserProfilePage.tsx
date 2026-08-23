@@ -22,6 +22,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { AppLogo } from '../common/AppLogo';
+import { CountryPhoneInput } from '../common/CountryPhoneInput';
 
 interface UserProfilePageProps {
   onBack: () => void;
@@ -145,25 +146,20 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onBack }) => {
       return;
     }
 
-    // Direct password reset
-    const otpRes = storageService.generatePasswordResetOTP(currentUser.username);
-    if (otpRes.otp) {
-      const resetRes = storageService.resetPasswordWithOTP(currentUser.username, otpRes.otp, newPassword);
-      if (resetRes.success) {
-        setPasswordSuccess(true);
-        playSound('success');
-        setCurrentPassword('');
-        setNewPassword('');
-        setConfirmNewPassword('');
-        setTimeout(() => {
-          setPasswordSuccess(false);
-          setShowPasswordChange(false);
-        }, 2500);
-      } else {
-        setError(resetRes.error || 'Failed to update password.');
-      }
+    // Direct secure password update
+    const resetRes = storageService.updateUserPasswordDirect(currentUser.id, newPassword);
+    if (resetRes.success) {
+      setPasswordSuccess(true);
+      playSound('success');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setTimeout(() => {
+        setPasswordSuccess(false);
+        setShowPasswordChange(false);
+      }, 2500);
     } else {
-      setError('Could not process password change.');
+      setError(resetRes.error || 'Failed to update password.');
     }
   };
 
@@ -351,14 +347,14 @@ export const UserProfilePage: React.FC<UserProfilePageProps> = ({ onBack }) => {
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px' }}>
-                Registered Mobile Number *
-              </label>
-              <input
-                type="tel"
-                value={mobileNumber}
-                onChange={(e) => setMobileNumber(e.target.value)}
+              <CountryPhoneInput
+                id="profile-phone-input"
+                label="Registered Mobile Number (All Countries)"
                 required
+                value={mobileNumber}
+                onChange={(full) => {
+                  setMobileNumber(full);
+                }}
               />
             </div>
 

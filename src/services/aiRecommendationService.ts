@@ -46,31 +46,41 @@ export const aiRecommendationService = {
     const targetDomainObj = sortedDomains[0] || domainScores[0];
     const targetDomain: CognitiveDomain = targetDomainObj ? targetDomainObj.domain : 'memory';
 
-    // Map domain to one of our 12 games
-    let recommendedGame: GameType = 'memory-match';
+    // Map domain across the 22 games suite
+    let recommendedGame: GameType = 'memory-pairs';
     let domainLabel = 'Visual & Spatial Memory';
 
     switch (targetDomain) {
-      case 'memory':
-        recommendedGame = Math.random() > 0.5 ? 'memory-match' : 'picture-recall';
+      case 'memory': {
+        const memGames: GameType[] = ['memory-pairs', 'what-changed', 'remember-order', 'daily-object-memory', 'face-name-memory', 'memory-match'];
+        recommendedGame = memGames[Math.floor(Math.random() * memGames.length)];
         domainLabel = 'Visual & Spatial Memory';
         break;
-      case 'attention':
-        recommendedGame = Math.random() > 0.5 ? 'attention-challenge' : 'number-recall';
-        domainLabel = 'Sustained Attention & Working Digits';
+      }
+      case 'attention': {
+        const attGames: GameType[] = ['find-different', 'attention-challenge', 'number-recall', 'number-memory'];
+        recommendedGame = attGames[Math.floor(Math.random() * attGames.length)];
+        domainLabel = 'Sustained Attention & Focus';
         break;
-      case 'pattern':
-        recommendedGame = Math.random() > 0.5 ? 'pattern-recognition' : 'sequence-memory';
-        domainLabel = 'Pattern Recognition & Harmonic Sequences';
+      }
+      case 'pattern': {
+        const patGames: GameType[] = ['pattern-recognition', 'sequence-memory', 'color-shape-memory'];
+        recommendedGame = patGames[Math.floor(Math.random() * patGames.length)];
+        domainLabel = 'Pattern Recognition & Color Harmony';
         break;
-      case 'language':
-        recommendedGame = Math.random() > 0.5 ? 'word-recall' : 'object-matching';
-        domainLabel = 'Semantic Focus & Object Association';
+      }
+      case 'language': {
+        const langGames: GameType[] = ['word-recall', 'object-matching', 'sound-memory'];
+        recommendedGame = langGames[Math.floor(Math.random() * langGames.length)];
+        domainLabel = 'Semantic Focus & Auditory Memory';
         break;
-      case 'executive':
-        recommendedGame = Math.random() > 0.5 ? 'routine-sequencing' : 'category-sorting';
-        domainLabel = 'Executive Routine Sequencing & Sorting';
+      }
+      case 'executive': {
+        const execGames: GameType[] = ['simple-routine-order', 'routine-sequencing', 'category-sorting'];
+        recommendedGame = execGames[Math.floor(Math.random() * execGames.length)];
+        domainLabel = 'Executive Function & Routine Planning';
         break;
+      }
       case 'speed':
       default:
         recommendedGame = 'simple-calculation';
@@ -81,14 +91,14 @@ export const aiRecommendationService = {
     const difficulty = this.calculateAdaptiveDifficulty(recentSessions, targetDomain);
 
     const displayName = userName && userName.trim().length > 0 ? userName : 'You';
-    const rationale = `${displayName} ${displayName === 'You' ? 'have' : 'has'} maintained steady participation with a score of ${targetDomainObj?.currentScore || 80}% in ${domainLabel}. Engaging with ${getGameDisplayName(recommendedGame)} today gently activates neuroplastic pathways, promotes focus, and reinforces daily confidence without cognitive strain.`;
+    const rationale = `${displayName} ${displayName === 'You' ? 'have' : 'has'} maintained steady participation with a score of ${targetDomainObj?.currentScore || 80}% in ${domainLabel}. Engaging with ${getGameDisplayName(recommendedGame)} today gently activates neuroplastic pathways and reinforces focus without cognitive strain.`;
 
-    const caregiverInsight = `Response times and memory retention metrics remain healthy and stable. Recommending a short 4-minute morning session in ${domainLabel} to support consistent engagement.`;
+    const caregiverInsight = `Response times and memory retention metrics remain healthy and stable. Recommending a short 3-minute morning session in ${domainLabel} to support consistent engagement.`;
 
     const actionCallouts = [
-      `Tap to start your 4-minute ${domainLabel} warmup!`,
+      `Tap to start your relaxing ${domainLabel} activity!`,
       `Ready for today's gentle ${getGameDisplayName(recommendedGame)}?`,
-      `Let's enjoy a relaxing mind journey together!`,
+      `Let's enjoy a calming mind journey together!`,
       `Time for a refreshing, stress-free brain exercise!`
     ];
 
@@ -97,7 +107,7 @@ export const aiRecommendationService = {
     return {
       id: `ai-rec-${Date.now()}`,
       patientId,
-      title: `Today's Mind Journey: ${getGameDisplayName(recommendedGame)}`,
+      title: `Today's Activity: ${getGameDisplayName(recommendedGame)}`,
       recommendedGame,
       domain: targetDomain,
       difficulty,
@@ -112,18 +122,32 @@ export const aiRecommendationService = {
 
 export function getGameDisplayName(gameType: GameType): string {
   switch (gameType) {
-    case 'memory-match': return 'Memory Match';
-    case 'picture-recall': return 'Picture Recall';
-    case 'word-recall': return 'Word Recall';
-    case 'number-recall': return 'Number Recall';
-    case 'pattern-recognition': return 'Pattern Recognition';
-    case 'simple-calculation': return 'Number Garden Calculation';
+    // 12 Original Cognitive Games
+    case 'memory-match': return 'Botanical Memory Match';
+    case 'picture-recall': return 'Garden Scene Recall';
+    case 'word-recall': return 'Word & Category Recall';
+    case 'number-recall': return 'Number Keypad Recall';
+    case 'pattern-recognition': return 'Rangoli Pattern Logic';
+    case 'simple-calculation': return 'Blossom Garden Math';
     case 'object-matching': return 'Everyday Object Matching';
     case 'sequence-memory': return 'Harmonic Sequence Recall';
-    case 'attention-challenge': return 'Attention Challenge (Spot the Difference)';
+    case 'attention-challenge': return 'Attention Challenge';
     case 'category-sorting': return 'Category Basket Sorting';
     case 'family-photo-recall': return 'Family Photo Reminiscence';
     case 'routine-sequencing': return 'Daily Routine Step Sequencing';
-    default: return 'Cognitive Game';
+    
+    // 10 New Games (13 to 22)
+    case 'memory-pairs': return 'Memory Pairs';
+    case 'what-changed': return 'What Changed?';
+    case 'remember-order': return 'Remember the Order';
+    case 'find-different': return 'Find the Different One';
+    case 'daily-object-memory': return 'Daily Object Memory';
+    case 'simple-routine-order': return 'Simple Routine Order';
+    case 'face-name-memory': return 'Face & Name Memory';
+    case 'sound-memory': return 'Sound Memory';
+    case 'number-memory': return 'Number Memory';
+    case 'color-shape-memory': return 'Color & Shape Memory';
+    
+    default: return 'Cognitive Activity';
   }
 }

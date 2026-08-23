@@ -101,10 +101,10 @@ export const UserGuidanceManual: React.FC<{ isOpen?: boolean; onClose?: () => vo
           <div className="card card-highlight" style={{ padding: 'var(--space-5)' }}>
             <h3 style={{ fontSize: '1.2rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Gamepad2 size={20} color="var(--primary)" />
-              1. Engaging with the 12 Cognitive Games
+              1. Engaging with the 22 Cognitive Games
             </h3>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginTop: '6px', lineHeight: 1.6 }}>
-              All 12 activities are scientifically tailored for zero stress and positive reinforcement. No timers induce pressure; each game rewards gentle participation.
+              All 22 activities are scientifically tailored for zero stress and positive reinforcement. No timers induce pressure; each game rewards gentle participation.
             </p>
             <ul style={{ listStyleType: 'disc', paddingLeft: '24px', marginTop: '10px', color: 'var(--text-primary)', fontSize: '0.9rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <li><strong>Memory Match:</strong> Flip paired cards to find matches. Promotes visual recall.</li>

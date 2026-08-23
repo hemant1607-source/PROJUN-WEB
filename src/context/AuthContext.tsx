@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, UserRole } from '../types';
 import { storageService } from '../services/storageService';
+import { cloudDatabaseService } from '../services/cloudDatabaseService';
 import { soundService } from '../services/soundService';
 
 interface AuthContextType {
@@ -19,7 +20,7 @@ interface AuthContextType {
   }) => { success: boolean; user?: User; error?: string };
   logout: () => void;
   checkUsernameAvailable: (username: string) => { available: boolean; error?: string };
-  generateResetOTP: (identifier: string) => { success: boolean; otp?: string; maskedTarget?: string; error?: string };
+  generateResetOTP: (identifier: string) => { success: boolean; maskedTarget?: string; error?: string; message?: string };
   verifyResetOTP: (identifier: string, otp: string) => { success: boolean; error?: string };
   resetPassword: (identifier: string, otp: string, newPass: string) => { success: boolean; error?: string };
   updateProfile: (updates: Partial<User>) => { success: boolean; user?: User; error?: string };
@@ -28,17 +29,48 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Restore initial user state synchronously from local cache
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
-    const savedId = storageService.getCurrentUserId();
-    const token = storageService.getSessionToken();
+    const persistent = cloudDatabaseService.getPersistentSession();
+    const savedId = persistent?.userId || storageService.getCurrentUserId();
+    const token = persistent?.sessionToken || storageService.getSessionToken();
     if (!savedId || !token) return null;
     const users = storageService.getUsers();
     return users.find((u) => u.id === savedId) || null;
   });
 
   const [sessionToken, setSessionToken] = useState<string | null>(() => {
-    return storageService.getSessionToken();
+    const persistent = cloudDatabaseService.getPersistentSession();
+    return persistent?.sessionToken || storageService.getSessionToken();
   });
+
+  // Asynchronously verify & hydrate session from Cloud Database on boot & network reconnect
+  useEffect(() => {
+    const hydrateCloudSession = async () => {
+      const persistent = cloudDatabaseService.getPersistentSession();
+      const savedId = persistent?.userId || storageService.getCurrentUserId();
+      if (!savedId) return;
+
+      // 1. Pull latest cloud user data
+      const cloudUser = await cloudDatabaseService.findUser(savedId);
+      if (cloudUser) {
+        setCurrentUser(cloudUser);
+        if (persistent?.sessionToken) {
+          setSessionToken(persistent.sessionToken);
+        }
+      }
+    };
+
+    hydrateCloudSession();
+
+    // Re-verify session on network reconnect
+    const handleOnline = () => {
+      hydrateCloudSession();
+    };
+
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, []);
 
   const isAuthenticated = currentUser !== null && sessionToken !== null;
   const role: UserRole | null = currentUser?.role || null;
@@ -46,8 +78,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = (identifier: string, pass: string): { success: boolean; user?: User; error?: string } => {
     const result = storageService.verifyCredentials(identifier, pass);
     if (result.success && result.user) {
+      const token = storageService.getSessionToken() || `tok_${result.user.id}_${Date.now()}`;
       setCurrentUser(result.user);
-      setSessionToken(storageService.getSessionToken());
+      setSessionToken(token);
+      // Save permanent multi-device session
+      cloudDatabaseService.setPersistentSession(result.user, token);
       soundService.playSuccess(true);
       return { success: true, user: result.user };
     }
@@ -66,8 +101,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (result.success && result.user) {
       // Auto login newly registered account
       storageService.verifyCredentials(result.user.username, params.password);
+      const token = storageService.getSessionToken() || `tok_${result.user.id}_${Date.now()}`;
       setCurrentUser(result.user);
-      setSessionToken(storageService.getSessionToken());
+      setSessionToken(token);
+      // Save permanent multi-device session
+      cloudDatabaseService.setPersistentSession(result.user, token);
       soundService.playSuccess(true);
       return { success: true, user: result.user };
     }
@@ -81,6 +119,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(null);
     setSessionToken(null);
     storageService.clearSession();
+    cloudDatabaseService.clearPersistentSession();
     soundService.playTap(true);
   };
 

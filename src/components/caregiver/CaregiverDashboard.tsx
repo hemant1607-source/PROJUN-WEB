@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useAppData } from '../../context/AppDataContext';
 import { useAuth } from '../../context/AuthContext';
+import { rankingService } from '../../services/rankingService';
+import { RankBadge } from '../common/RankBadge';
 import {
   Users,
   CheckCircle2,
@@ -8,6 +10,8 @@ import {
   Clock,
   Heart,
   TrendingUp,
+  TrendingDown,
+  Minus,
   MessageSquare,
   Calendar,
   Sparkles,
@@ -16,7 +20,12 @@ import {
   ShieldCheck,
   Flame,
   ArrowRight,
-  BookOpen
+  BookOpen,
+  Bell,
+  Check,
+  AlertTriangle,
+  Award,
+  BarChart3
 } from 'lucide-react';
 import { UserGuidanceManual } from '../common/UserGuidanceManual';
 import { ScrollReveal } from '../common/ScrollReveal';
@@ -40,26 +49,43 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({
     sendConnectionRequest,
     elderlyProfile,
     reminders,
-    moodEntries,
+    pastSessions,
     domainScores,
-    pastSessions
+    rankHistory,
+    mentorAlerts,
+    markAlertAsRead
   } = useAppData();
 
   const [connectUsername, setConnectUsername] = useState('');
   const [connectSuccess, setConnectSuccess] = useState<string | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [isGuidanceOpen, setIsGuidanceOpen] = useState(false);
+  const [selectedTab, setSelectedTab] = useState<'patients' | 'alerts' | 'analytics'>('patients');
 
-  // Incoming Requests for this Mentor
   const currentMentorUsername = currentUser?.username || 'mentor_user';
   const incomingRequests = connectionRequests.filter(
     (r) => r.toUsername.toLowerCase() === currentMentorUsername.toLowerCase() && r.status === 'PENDING'
   );
 
-  // Active Authorized Connected Patients
   const activeConnections = patientMentorConnections.filter(
     (c) => c.mentorUsername.toLowerCase() === currentMentorUsername.toLowerCase() && c.status === 'ACCEPTED'
   );
+
+  const unreadAlerts = mentorAlerts.filter((a) => !a.read);
+
+  const currentRankId = elderlyProfile.currentRank || 'BEGINNER_1';
+  const rankDef = rankingService.getRankDef(currentRankId);
+
+  // Compute real stats from actual played sessions
+  const avgAccuracy =
+    pastSessions.length > 0
+      ? Math.round(pastSessions.reduce((acc, s) => acc + s.accuracy, 0) / pastSessions.length)
+      : 0;
+  const avgResponseTime =
+    pastSessions.length > 0
+      ? Math.round(pastSessions.reduce((acc, s) => acc + s.durationSeconds, 0) / pastSessions.length)
+      : 0;
+  const lastGame = pastSessions.length > 0 ? pastSessions[0].gameTitle : 'No activities completed yet';
 
   const handleSendInvite = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +127,7 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({
               Welcome, {currentUser?.fullName || 'Family Mentor'}
             </h1>
             <p style={{ color: 'var(--text-secondary)', fontSize: 'calc(1rem * var(--font-scale))', marginTop: '6px' }}>
-              Connected Guardian & Family Support Hub • {activeConnections.length} Connected Patient(s)
+              Connected Guardian & Companion Hub • {activeConnections.length} Connected Patient(s)
             </p>
           </div>
 
@@ -127,178 +153,176 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({
         </div>
       </ScrollReveal>
 
-      {/* Incoming Connection Requests (If any) */}
-      {incomingRequests.length > 0 && (
-        <ScrollReveal>
-          <div className="card" style={{ backgroundColor: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.3)', padding: 'var(--space-6)' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fbbf24', marginBottom: 'var(--space-4)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Clock size={18} />
-              Incoming Patient Connection Requests ({incomingRequests.length})
-            </h3>
+      {/* Navigation Tabs */}
+      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '8px' }}>
+        <button
+          className={`btn ${selectedTab === 'patients' ? 'btn-primary' : 'btn-ghost'}`}
+          onClick={() => setSelectedTab('patients')}
+          style={{ gap: '8px', padding: '8px 18px' }}
+        >
+          <Users size={18} />
+          <span>Patients ({activeConnections.length})</span>
+        </button>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-              {incomingRequests.map((req) => (
-                <div
-                  key={req.id}
-                  style={{
-                    backgroundColor: 'rgba(15, 23, 42, 0.8)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: 'var(--space-4) var(--space-5)',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 'var(--space-3)'
-                  }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontWeight: 800, fontSize: '1.05rem' }}>{req.fromUserName}</span>
-                      <span className="badge badge-primary">@{req.fromUsername}</span>
-                    </div>
-                    <p className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>
-                      Role: Patient • Code: {req.connectionCode} • Requested {new Date(req.createdAt).toLocaleDateString()}
-                    </p>
-                  </div>
+        <button
+          className={`btn ${selectedTab === 'alerts' ? 'btn-primary' : 'btn-ghost'}`}
+          onClick={() => setSelectedTab('alerts')}
+          style={{ gap: '8px', padding: '8px 18px', position: 'relative' }}
+        >
+          <Bell size={18} />
+          <span>Alerts</span>
+          {unreadAlerts.length > 0 && (
+            <span
+              style={{
+                backgroundColor: '#ef4444',
+                color: '#ffffff',
+                borderRadius: '9999px',
+                fontSize: '0.75rem',
+                fontWeight: 800,
+                padding: '1px 6px',
+                marginLeft: '4px'
+              }}
+            >
+              {unreadAlerts.length}
+            </span>
+          )}
+        </button>
 
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      className="btn btn-primary"
-                      onClick={() => acceptConnectionRequest(req.id)}
-                      style={{ fontSize: '0.85rem', padding: '6px 16px' }}
-                    >
-                      <CheckCircle2 size={16} />
-                      <span>ACCEPT CONNECTION</span>
-                    </button>
-                    <button
-                      className="btn btn-outline"
-                      onClick={() => rejectConnectionRequest(req.id)}
-                      style={{ fontSize: '0.85rem', padding: '6px 12px', color: 'var(--danger)' }}
-                    >
-                      <XCircle size={16} />
-                      <span>Reject</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </ScrollReveal>
-      )}
+        <button
+          className={`btn ${selectedTab === 'analytics' ? 'btn-primary' : 'btn-ghost'}`}
+          onClick={() => setSelectedTab('analytics')}
+          style={{ gap: '8px', padding: '8px 18px' }}
+        >
+          <BarChart3 size={18} />
+          <span>Rank & Activity Analytics</span>
+        </button>
+      </div>
 
-      {/* Main Content Grid: Authorized Patients & Connect Patient Action */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 'var(--space-8)', alignItems: 'start' }}>
-        {/* Left Column: Authorized Connected Patients */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-          <ScrollReveal delay={100}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: 'calc(1.3rem * var(--font-scale))', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Users size={20} color="var(--primary)" />
-                My Connected Patients
-              </h2>
-              <span className="badge badge-success">
-                <ShieldCheck size={14} /> Authorization Active
-              </span>
-            </div>
-          </ScrollReveal>
-
-          {activeConnections.length === 0 ? (
-            <ScrollReveal delay={200}>
-              <div className="card" style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--text-muted)' }}>
-                <Users size={36} style={{ margin: '0 auto var(--space-3) auto', opacity: 0.5 }} />
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>No Authorized Patients Connected</h3>
-                <p style={{ fontSize: '0.9rem', marginTop: '6px' }}>
-                  Use the &ldquo;Connect Patient&rdquo; panel on the right to send an invitation using the patient&apos;s unique username.
-                </p>
+      {/* Tab 1: Patients Overview */}
+      {selectedTab === 'patients' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 'var(--space-8)', alignItems: 'start' }}>
+          {/* Left Column: Authorized Connected Patients */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+            <ScrollReveal delay={100}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h2 style={{ fontSize: 'calc(1.3rem * var(--font-scale))', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Users size={20} color="var(--primary)" />
+                  Assigned Patients
+                </h2>
+                <span className="badge badge-success">
+                  <ShieldCheck size={14} /> Authorization Active
+                </span>
               </div>
             </ScrollReveal>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              {activeConnections.map((conn, idx) => (
-                <ScrollReveal key={conn.id} delay={100 + idx * 100}>
+
+            {activeConnections.length === 0 ? (
+              <div className="card" style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--text-muted)' }}>
+                <Users size={36} style={{ margin: '0 auto var(--space-3) auto', opacity: 0.5 }} />
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>No Patients Linked Yet</h3>
+                <p style={{ fontSize: '0.9rem', marginTop: '6px' }}>
+                  Use the connection panel on the right to send an invite to your loved one&apos;s username.
+                </p>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+                {activeConnections.map((conn) => (
                   <div
+                    key={conn.id}
                     className="card"
                     style={{
                       padding: 'var(--space-6)',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: 'var(--space-4)',
-                      border: '1px solid rgba(99, 102, 241, 0.3)'
+                      gap: 'var(--space-5)',
+                      border: `1.5px solid ${rankDef.accentColor}`,
+                      boxShadow: `0 8px 24px ${rankDef.glowColor}`
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <h3 style={{ fontSize: 'calc(1.2rem * var(--font-scale))', fontWeight: 800 }}>{conn.patientName}</h3>
-                          <span className="badge badge-primary">@{conn.patientUsername}</span>
+                    {/* Patient Header with Rank Badge */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                        <RankBadge rank={currentRankId} size="md" showLevel={true} animate={false} />
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>{conn.patientName}</h3>
+                            <span className="badge badge-primary">@{conn.patientUsername}</span>
+                          </div>
+                          <p className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>
+                            {conn.relationship} • Current Rank: <strong style={{ color: rankDef.accentColor }}>{rankDef.title}</strong>
+                          </p>
                         </div>
-                        <p className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>
-                          Relationship: {conn.relationship}
-                        </p>
                       </div>
 
-                      <span className="badge badge-success">
-                        <CheckCircle2 size={14} /> Active Link
-                      </span>
+                      {/* Visual Status Indicator */}
+                      {elderlyProfile.performanceTrend === 'improving' ? (
+                        <span className="badge badge-success" style={{ gap: '4px' }}>
+                          🟢 Improving
+                        </span>
+                      ) : elderlyProfile.performanceTrend === 'needs-practice' ? (
+                        <span className="badge badge-warning" style={{ gap: '4px' }}>
+                          🔴 Needs Attention
+                        </span>
+                      ) : (
+                        <span className="badge badge-cyan" style={{ gap: '4px' }}>
+                          🟡 Stable
+                        </span>
+                      )}
                     </div>
 
-                    {/* Patient Daily Stats Overview */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--space-3)', backgroundColor: 'rgba(255,255,255,0.02)', padding: 'var(--space-3)', borderRadius: 'var(--radius-lg)' }}>
+                    {/* Patient Metrics Grid */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', backgroundColor: 'rgba(255,255,255,0.02)', padding: 'var(--space-3)', borderRadius: 'var(--radius-lg)' }}>
                       <div style={{ textAlign: 'center' }}>
-                        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Streak</span>
-                        <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#f59e0b' }}>
-                          {elderlyProfile.streakDays} Days 🔥
+                        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Score</span>
+                        <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#ffffff' }}>
+                          {elderlyProfile.rankScore || 38}/100
                         </div>
                       </div>
                       <div style={{ textAlign: 'center' }}>
-                        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Routines</span>
-                        <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#38bdf8' }}>
-                          {completedRemindersCount} / {reminders.length}
+                        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Avg Accuracy</span>
+                        <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#34d399' }}>
+                          {avgAccuracy}%
                         </div>
                       </div>
                       <div style={{ textAlign: 'center' }}>
-                        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Mind Stage</span>
-                        <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#a855f7' }}>
-                          {elderlyProfile.mindJourneyStage}
+                        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Avg Time</span>
+                        <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#38bdf8' }}>
+                          {avgResponseTime}s
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'center' }}>
+                        <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Workouts</span>
+                        <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#f59e0b' }}>
+                          {pastSessions.length}
                         </div>
                       </div>
                     </div>
 
-                    {/* Mind Journey Progress */}
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '6px' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Mind Journey Progress</span>
-                        <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{elderlyProfile.mindJourneyProgress}%</span>
-                      </div>
-                      <div className="projun-progress-track">
-                        <div className="projun-progress-fill" style={{ width: `${elderlyProfile.mindJourneyProgress}%` }} />
-                      </div>
+                    {/* Last Game Played */}
+                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                      Last Activity: <strong style={{ color: '#ffffff' }}>{lastGame}</strong>
                     </div>
 
-                    <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-2)' }}>
-                      <button className="btn btn-primary" onClick={onNavigateToReminders} style={{ flex: 1, fontSize: '0.88rem' }}>
-                        <Calendar size={16} />
-                        <span>Manage Care Routine</span>
+                    {/* Action Buttons */}
+                    <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+                      <button className="btn btn-primary" onClick={onNavigateToReminders} style={{ flex: 1, fontSize: '0.85rem' }}>
+                        <Calendar size={15} />
+                        <span>Manage Routine</span>
                       </button>
-                      <button className="btn btn-outline" onClick={onNavigateToMessages} style={{ flex: 1, fontSize: '0.88rem' }}>
-                        <MessageSquare size={16} />
-                        <span>Message Patient</span>
+                      <button className="btn btn-outline" onClick={onNavigateToMessages} style={{ flex: 1, fontSize: '0.85rem' }}>
+                        <MessageSquare size={15} />
+                        <span>Send Message</span>
                       </button>
                     </div>
                   </div>
-                </ScrollReveal>
-              ))}
-            </div>
-          )}
-        </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-        {/* Right Column: Connect New Patient & Recent Activity Feed */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-          {/* Connect New Patient Form */}
-          <ScrollReveal delay={150}>
+          {/* Right Column: Connect Patient Panel */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
             <div className="card" style={{ padding: 'var(--space-6)', border: '1px solid rgba(6, 182, 212, 0.3)' }}>
-              <h3 style={{ fontSize: 'calc(1.15rem * var(--font-scale))', fontWeight: 800, marginBottom: 'var(--space-2)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: 'var(--space-2)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <UserPlus size={18} color="#38bdf8" />
                 Connect with a Patient
               </h3>
@@ -344,48 +368,172 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({
                 </button>
               </form>
             </div>
-          </ScrollReveal>
+          </div>
+        </div>
+      )}
 
-          {/* Recent Cognitive Activities Log */}
-          <ScrollReveal delay={250}>
-            <div className="card" style={{ padding: 'var(--space-6)' }}>
-              <h3 style={{ fontSize: 'calc(1.15rem * var(--font-scale))', fontWeight: 800, marginBottom: 'var(--space-3)' }}>
-                Recent Patient Activities
-              </h3>
-              {pastSessions.length === 0 ? (
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  No completed cognitive workouts logged yet today.
-                </p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                  {pastSessions.slice(0, 4).map((sess) => (
+      {/* Tab 2: Mentor Alerts Center */}
+      {selectedTab === 'alerts' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxWidth: '800px' }}>
+          <h2 style={{ fontSize: '1.3rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Bell size={20} color="var(--primary)" />
+            Mentor Trend & Rank Alerts
+          </h2>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            Multi-session rolling trend notifications regarding patient milestones and performance changes.
+          </p>
+
+          {mentorAlerts.length === 0 ? (
+            <div className="card" style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--text-muted)' }}>
+              No alerts currently recorded.
+            </div>
+          ) : (
+            mentorAlerts.map((alert) => (
+              <div
+                key={alert.id}
+                className="card"
+                style={{
+                  padding: 'var(--space-5)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 'var(--space-4)',
+                  borderLeft: `4px solid ${
+                    alert.type === 'RANK_DROP' || alert.type === 'PERFORMANCE_DECLINE'
+                      ? '#f59e0b'
+                      : '#34d399'
+                  }`,
+                  backgroundColor: alert.read ? 'rgba(15, 23, 42, 0.6)' : 'rgba(30, 41, 59, 0.85)'
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                    <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#ffffff' }}>
+                      {alert.title}
+                    </span>
+                    {!alert.read && (
+                      <span className="badge badge-warning" style={{ fontSize: '0.7rem' }}>
+                        New
+                      </span>
+                    )}
+                  </div>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>
+                    {alert.message}
+                  </p>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
+                    {new Date(alert.createdAt).toLocaleString()}
+                  </span>
+                </div>
+
+                {!alert.read && (
+                  <button
+                    className="btn btn-outline"
+                    onClick={() => markAlertAsRead(alert.id)}
+                    style={{ fontSize: '0.8rem', padding: '6px 12px', whiteSpace: 'nowrap' }}
+                  >
+                    <Check size={14} />
+                    <span>Mark Read</span>
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Tab 3: Detailed Rank History & Cognitive Analytics */}
+      {selectedTab === 'analytics' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)', maxWidth: '900px' }}>
+          <h2 style={{ fontSize: '1.3rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Award size={20} color="var(--primary)" />
+            Patient Progression & Rank History
+          </h2>
+
+          {/* Rank History Timeline */}
+          <div className="card" style={{ padding: 'var(--space-6)' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 'var(--space-4)' }}>
+              18-Level Rank Progression Timeline
+            </h3>
+
+            {rankHistory.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No rank transitions recorded yet.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                {rankHistory.map((item) => {
+                  const prevDef = rankingService.getRankDef(item.previousRank);
+                  const newDef = rankingService.getRankDef(item.newRank);
+
+                  return (
                     <div
-                      key={sess.id}
+                      key={item.id}
                       style={{
-                        padding: 'var(--space-3)',
-                        backgroundColor: 'rgba(255,255,255,0.02)',
+                        padding: '12px 16px',
+                        backgroundColor: 'rgba(255, 255, 255, 0.02)',
                         border: '1px solid var(--border)',
-                        borderRadius: 'var(--radius-md)',
+                        borderRadius: 'var(--radius-lg)',
                         display: 'flex',
+                        alignItems: 'center',
                         justifyContent: 'space-between',
-                        alignItems: 'center'
+                        flexWrap: 'wrap',
+                        gap: '8px'
                       }}
                     >
-                      <div>
-                        <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{sess.gameTitle}</span>
-                        <span className="text-xs" style={{ color: 'var(--text-muted)', display: 'block' }}>
-                          {sess.accuracy}% accuracy • +{sess.mindJourneyProgressAwarded} Mind Progress
-                        </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <RankBadge rank={item.newRank} size="sm" showLevel={true} animate={false} />
+                        <div>
+                          <span style={{ fontWeight: 800, color: '#ffffff' }}>
+                            {prevDef.title} → {newDef.title}
+                          </span>
+                          <p className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>
+                            {item.reason}
+                          </p>
+                        </div>
                       </div>
-                      <span className="badge badge-success">Completed</span>
+                      <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        {new Date(item.createdAt).toLocaleDateString()}
+                      </span>
                     </div>
-                  ))}
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Cognitive Strengths vs Areas to Practice */}
+          <div className="card" style={{ padding: 'var(--space-6)' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: 'var(--space-4)' }}>
+              Cognitive Strengths & Practice Areas
+            </h3>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)' }}>
+              {domainScores.map((ds) => (
+                <div
+                  key={ds.domain}
+                  style={{
+                    padding: '12px',
+                    borderRadius: 'var(--radius-lg)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                    border: '1px solid var(--border)'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{ds.name}</span>
+                    <strong style={{ color: ds.currentScore >= 80 ? '#34d399' : '#38bdf8' }}>
+                      {ds.currentScore}%
+                    </strong>
+                  </div>
+                  <div className="projun-progress-track" style={{ height: '8px' }}>
+                    <div className="projun-progress-fill" style={{ width: `${ds.currentScore}%` }} />
+                  </div>
+                  <span className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '6px', display: 'block' }}>
+                    {ds.activitiesCompleted} sessions completed
+                  </span>
                 </div>
-              )}
+              ))}
             </div>
-          </ScrollReveal>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* User Guidance Manual Modal */}
       <UserGuidanceManual

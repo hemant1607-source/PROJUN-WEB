@@ -25,7 +25,7 @@ export const MindJourneyProgress: React.FC = () => {
 
   const stages: { stage: MindJourneyStage; title: string; desc: string; icon: string; minScore: number }[] = [
     { stage: 'BEGINNING', title: 'Step 1: Awakening', desc: 'Establishing daily habit & baseline', icon: '🌱', minScore: 0 },
-    { stage: 'EXPLORING', title: 'Step 2: Exploring', desc: 'Discovering 12 memory & logic domains', icon: '🧭', minScore: 40 },
+    { stage: 'EXPLORING', title: 'Step 2: Exploring', desc: 'Discovering 22 memory & logic activities', icon: '🧭', minScore: 40 },
     { stage: 'PRACTICING', title: 'Step 3: Practicing', desc: 'Building daily cognitive rhythm', icon: '⚡', minScore: 60 },
     { stage: 'BUILDING', title: 'Step 4: Building', desc: 'Strengthening neural connections', icon: '🏛️', minScore: 75 },
     { stage: 'GROWING', title: 'Step 5: Flourishing', desc: 'Sustained focus & working memory', icon: '🌳', minScore: 85 },

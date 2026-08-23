@@ -48,7 +48,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             <h4 style={{ fontSize: '0.95rem', fontWeight: 800, marginBottom: 'var(--space-3)', color: '#ffffff' }}>Explore</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.88rem' }}>
               <button className="btn btn-ghost" onClick={() => onNavigate('PUBLIC_LANDING')} style={{ justifyContent: 'flex-start', padding: 0 }}>Home</button>
-              <button className="btn btn-ghost" onClick={() => onNavigate('PUBLIC_EXPLORE')} style={{ justifyContent: 'flex-start', padding: 0, color: '#38bdf8' }}>✨ Explore 12 Activities</button>
+              <button className="btn btn-ghost" onClick={() => onNavigate('PUBLIC_EXPLORE')} style={{ justifyContent: 'flex-start', padding: 0, color: '#38bdf8' }}>✨ Explore 22 Activities</button>
               <button className="btn btn-ghost" onClick={() => onNavigate('PUBLIC_USER_GUIDANCE')} style={{ justifyContent: 'flex-start', padding: 0 }}>User Guidance & Manual</button>
               <button className="btn btn-ghost" onClick={() => onNavigate('PUBLIC_ABOUT')} style={{ justifyContent: 'flex-start', padding: 0 }}>About PROJUN</button>
               <button className="btn btn-ghost" onClick={() => onNavigate('PUBLIC_FEATURES')} style={{ justifyContent: 'flex-start', padding: 0 }}>Core Features</button>

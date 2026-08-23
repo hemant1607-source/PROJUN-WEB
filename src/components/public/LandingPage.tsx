@@ -159,7 +159,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 }}
               >
                 <Sparkles size={18} />
-                <span>EXPLORE 12 ACTIVITIES ✨</span>
+                <span>EXPLORE 22 ACTIVITIES ✨</span>
               </button>
 
               <button
@@ -349,7 +349,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   onClick={() => setActiveCategory('ALL')}
                   style={{ minHeight: '36px', padding: '6px 14px', fontSize: '0.85rem' }}
                 >
-                  All 12 Activities
+                  All 22 Activities
                 </button>
                 <button
                   className={`btn ${activeCategory === 'MEMORY' ? 'btn-primary' : 'btn-ghost'}`}
@@ -408,7 +408,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div style={{ marginTop: 'var(--space-8)', textAlign: 'center' }}>
             <button className="btn btn-primary btn-hero" onClick={() => onNavigatePublic('PUBLIC_EXPLORE')}>
               <Sparkles size={18} />
-              <span>EXPLORE ALL 12 ACTIVITIES & GAMES</span>
+              <span>EXPLORE ALL 22 ACTIVITIES & GAMES</span>
             </button>
           </div>
         </div>

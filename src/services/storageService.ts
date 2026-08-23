@@ -17,8 +17,20 @@ import {
   AuditLog,
   GameSessionResult,
   DomainScore,
-  AccessibilitySettings
+  AccessibilitySettings,
+  PatientRank,
+  RankHistoryEntry,
+  MentorPerformanceAlert
 } from '../types';
+import { cloudDatabaseService } from './cloudDatabaseService';
+import { smsService } from './smsService';
+import { rankingService } from './rankingService';
+import {
+  validatePhoneNumber,
+  parseInternationalPhone,
+  normalizePhoneForSearch,
+  DEFAULT_COUNTRY
+} from '../data/countryPhoneCodes';
 
 // Simple synchronous SHA-256 simulator for client-side storage
 function hashPassword(password: string): string {
@@ -79,66 +91,66 @@ const REAL_WORLD_TRUSTED_DOCTORS: TrustedDoctorResource[] = [
   }
 ];
 
-// Initial baseline domain scores
+// Initial baseline domain scores for new patients
 const INITIAL_DOMAIN_SCORES: DomainScore[] = [
   {
     domain: 'memory',
     name: 'Visual & Spatial Recall',
-    currentScore: 78,
-    baselineScore: 65,
-    trend: 'improving',
-    changePercent: 13,
-    activitiesCompleted: 8,
+    currentScore: 0,
+    baselineScore: 0,
+    trend: 'stable',
+    changePercent: 0,
+    activitiesCompleted: 0,
     description: 'Recalling images, cards, and everyday paired objects.'
   },
   {
     domain: 'attention',
     name: 'Sustained Focus',
-    currentScore: 74,
-    baselineScore: 70,
+    currentScore: 0,
+    baselineScore: 0,
     trend: 'stable',
-    changePercent: 4,
-    activitiesCompleted: 6,
+    changePercent: 0,
+    activitiesCompleted: 0,
     description: 'Maintaining attention during sequences and spot-the-difference.'
   },
   {
     domain: 'pattern',
     name: 'Executive & Pattern Logic',
-    currentScore: 72,
-    baselineScore: 68,
-    trend: 'improving',
-    changePercent: 6,
-    activitiesCompleted: 5,
+    currentScore: 0,
+    baselineScore: 0,
+    trend: 'stable',
+    changePercent: 0,
+    activitiesCompleted: 0,
     description: 'Recognizing geometric shapes and logical sequences.'
   },
   {
     domain: 'speed',
     name: 'Processing Speed',
-    currentScore: 80,
-    baselineScore: 75,
-    trend: 'improving',
-    changePercent: 5,
-    activitiesCompleted: 7,
+    currentScore: 0,
+    baselineScore: 0,
+    trend: 'stable',
+    changePercent: 0,
+    activitiesCompleted: 0,
     description: 'Rapid enumeration in Number Garden and calculation.'
   },
   {
     domain: 'language',
     name: 'Semantic & Vocabulary Association',
-    currentScore: 85,
-    baselineScore: 82,
+    currentScore: 0,
+    baselineScore: 0,
     trend: 'stable',
-    changePercent: 3,
-    activitiesCompleted: 6,
+    changePercent: 0,
+    activitiesCompleted: 0,
     description: 'Category word recognition and verbal focus.'
   },
   {
     domain: 'executive',
     name: 'Daily Routine & Temporal Planning',
-    currentScore: 76,
-    baselineScore: 70,
-    trend: 'improving',
-    changePercent: 6,
-    activitiesCompleted: 4,
+    currentScore: 0,
+    baselineScore: 0,
+    trend: 'stable',
+    changePercent: 0,
+    activitiesCompleted: 0,
     description: 'Ordering everyday multi-step task sequences.'
   }
 ];
@@ -182,14 +194,14 @@ class StorageService {
     return users.some((u) => u.username.toLowerCase() === clean);
   }
 
-  // --- Mobile Validation ---
+  // --- Mobile Validation (All Countries Supported) ---
   public validateMobile(mobile: string): { valid: boolean; error?: string; formatted?: string } {
-    const clean = mobile.replace(/[^0-9+]/g, '');
-    if (!clean || clean.length < 10) {
-      return { valid: false, error: 'Please enter a valid 10-digit mobile number.' };
+    const parsed = parseInternationalPhone(mobile);
+    const result = validatePhoneNumber(parsed.nationalNumber, parsed.country);
+    if (!result.valid) {
+      return { valid: false, error: result.error };
     }
-    const formatted = clean.startsWith('+') ? clean : `+91 ${clean.slice(-10)}`;
-    return { valid: true, formatted };
+    return { valid: true, formatted: result.formattedE164 || mobile };
   }
 
   // --- Users & Dynamic Registration ---
@@ -245,6 +257,9 @@ class StorageService {
     users.push(newUser);
     this.set('projun_users', users);
 
+    // Save to Cloud Database
+    cloudDatabaseService.saveUser(newUser);
+
     // Create Initial Role Profile
     if (params.role === 'ELDERLY_USER') {
       const profile: ElderlyProfile = {
@@ -261,6 +276,10 @@ class StorageService {
         mindJourneyStage: 'BEGINNING',
         mindJourneyProgress: 20,
         favoriteActivity: 'memory-match',
+        currentRank: 'BEGINNER_1',
+        rankScore: 10,
+        rankProgress: 30,
+        performanceTrend: 'improving',
         emergencyContact: {
           name: 'Caregiver / Family Support',
           relationship: 'Mentor',
@@ -280,7 +299,7 @@ class StorageService {
         registrationNumber: `MCI-${Math.floor(100000 + Math.random() * 900000)}`,
         hospital: 'Accredited Healthcare Center',
         experienceYears: 8,
-        location: 'New Delhi, India',
+        location: 'Consulting Clinic',
         verificationStatus: 'PENDING',
         isDemo: false
       };
@@ -293,15 +312,23 @@ class StorageService {
     return { success: true, user: newUser };
   }
 
-  // --- Authentication Verification ---
+  // --- Authentication Verification (Multi-Device & International Phone Supported) ---
   public verifyCredentials(identifier: string, password: string): { success: boolean; user?: User; error?: string } {
     const cleanId = this.normalizeUsername(identifier);
+    const inputDigits = normalizePhoneForSearch(identifier).replace(/\D/g, '');
     const users = this.getUsers();
+
     const target = users.find((u) => {
-      return (
-        u.username.toLowerCase() === cleanId ||
-        u.mobileNumber.replace(/[^0-9]/g, '').endsWith(cleanId.replace(/[^0-9]/g, ''))
-      );
+      // 1. Match username
+      if (u.username.toLowerCase() === cleanId) return true;
+      // 2. Match email
+      if (u.email && u.email.toLowerCase() === cleanId) return true;
+      // 3. Match international or local mobile number
+      const userPhoneDigits = u.mobileNumber.replace(/\D/g, '');
+      if (inputDigits.length >= 7) {
+        return userPhoneDigits === inputDigits || userPhoneDigits.endsWith(inputDigits) || inputDigits.endsWith(userPhoneDigits);
+      }
+      return false;
     });
 
     if (!target) {
@@ -323,12 +350,17 @@ class StorageService {
   public findUserByIdentifier(identifier: string): User | undefined {
     if (!identifier || !identifier.trim()) return undefined;
     const cleanId = this.normalizeUsername(identifier);
+    const inputDigits = normalizePhoneForSearch(identifier).replace(/\D/g, '');
     const users = this.getUsers();
+
     return users.find((u) => {
-      return (
-        u.username.toLowerCase() === cleanId ||
-        u.mobileNumber.replace(/[^0-9]/g, '').endsWith(cleanId.replace(/[^0-9]/g, ''))
-      );
+      if (u.username.toLowerCase() === cleanId) return true;
+      if (u.email && u.email.toLowerCase() === cleanId) return true;
+      const userPhoneDigits = u.mobileNumber.replace(/\D/g, '');
+      if (inputDigits.length >= 7) {
+        return userPhoneDigits === inputDigits || userPhoneDigits.endsWith(inputDigits) || inputDigits.endsWith(userPhoneDigits);
+      }
+      return false;
     });
   }
 
@@ -337,69 +369,37 @@ class StorageService {
     return users.find((u) => u.id === userId);
   }
 
-  // --- OTP & Password Recovery Management ---
-  public generatePasswordResetOTP(identifier: string): { success: boolean; otp?: string; maskedTarget?: string; error?: string } {
+  // --- Real SMS OTP & Password Recovery Management (All Countries) ---
+  public generatePasswordResetOTP(identifier: string): { success: boolean; maskedTarget?: string; error?: string; message?: string } {
     const user = this.findUserByIdentifier(identifier);
     if (!user) {
-      return { success: false, error: 'No account registered with this username or mobile number.' };
+      return { success: false, error: 'No registered account found with this username or mobile number.' };
     }
 
-    // Generate clean 6-digit numeric OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes validity
+    // Dispatch real SMS to the user's mobile number
+    const smsResult = smsService.sendOTPToPhone(user.mobileNumber, 'PASSWORD_RESET');
+    this.logAudit(user.id, user.fullName, user.role, 'OTP_REQUESTED', `Password reset SMS requested for @${user.username}`);
 
-    const resetPayload = {
-      userId: user.id,
-      username: user.username,
-      mobile: user.mobileNumber,
-      otp,
-      expiresAt
+    return {
+      success: true,
+      maskedTarget: smsService.maskPhoneNumber(user.mobileNumber),
+      message: `A 6-digit security code has been dispatched via SMS to ${smsService.maskPhoneNumber(user.mobileNumber)}.`
     };
-
-    localStorage.setItem(`projun_reset_otp_${user.id}`, JSON.stringify(resetPayload));
-
-    // Masked mobile display e.g. +91 ******4321
-    const mobileDigits = user.mobileNumber.replace(/[^0-9+]/g, '');
-    const maskedMobile = mobileDigits.length > 5 
-      ? mobileDigits.substring(0, 3) + ' •••••• ' + mobileDigits.substring(mobileDigits.length - 4)
-      : mobileDigits;
-
-    this.logAudit(user.id, user.fullName, user.role, 'OTP_REQUESTED', `Password reset OTP generated for @${user.username}`);
-    return { success: true, otp, maskedTarget: maskedMobile };
   }
 
   public verifyPasswordResetOTP(identifier: string, otp: string): { success: boolean; error?: string } {
     const user = this.findUserByIdentifier(identifier);
     if (!user) {
-      return { success: false, error: 'User not found.' };
+      return { success: false, error: 'User account not found.' };
     }
 
-    const raw = localStorage.getItem(`projun_reset_otp_${user.id}`);
-    if (!raw) {
-      return { success: false, error: 'No active OTP request found. Please request a new OTP.' };
-    }
-
-    try {
-      const payload = JSON.parse(raw);
-      if (Date.now() > payload.expiresAt) {
-        localStorage.removeItem(`projun_reset_otp_${user.id}`);
-        return { success: false, error: 'OTP has expired (5 minute limit). Please request a new OTP.' };
-      }
-
-      if (payload.otp !== otp.trim()) {
-        return { success: false, error: 'Invalid 6-digit OTP. Please enter the correct code.' };
-      }
-
-      return { success: true };
-    } catch {
-      return { success: false, error: 'Failed to verify OTP.' };
-    }
+    return smsService.verifyOTP(user.mobileNumber, otp);
   }
 
   public resetPasswordWithOTP(identifier: string, otp: string, newPass: string): { success: boolean; error?: string } {
     const user = this.findUserByIdentifier(identifier);
     if (!user) {
-      return { success: false, error: 'User not found.' };
+      return { success: false, error: 'User account not found.' };
     }
 
     const verification = this.verifyPasswordResetOTP(identifier, otp);
@@ -417,11 +417,34 @@ class StorageService {
       return { success: false, error: 'User account not found in system.' };
     }
 
-    users[index].passwordHash = hashPassword(newPass);
+    const newHash = hashPassword(newPass);
+    users[index].passwordHash = newHash;
     this.set('projun_users', users);
-    localStorage.removeItem(`projun_reset_otp_${user.id}`);
 
-    this.logAudit(user.id, user.fullName, user.role, 'PASSWORD_RESET_SUCCESS', `Password successfully reset via OTP verification for @${user.username}`);
+    // Sync updated password hash to Cloud Database
+    cloudDatabaseService.updateUser(user.id, { passwordHash: newHash });
+
+    this.logAudit(user.id, user.fullName, user.role, 'PASSWORD_RESET_SUCCESS', `Password successfully reset via SMS OTP verification for @${user.username}`);
+    return { success: true };
+  }
+
+  public updateUserPasswordDirect(userId: string, newPass: string): { success: boolean; error?: string } {
+    if (newPass.length < 8) {
+      return { success: false, error: 'New password must be at least 8 characters long.' };
+    }
+
+    const users = this.getUsers();
+    const index = users.findIndex((u) => u.id === userId);
+    if (index === -1) {
+      return { success: false, error: 'User account not found.' };
+    }
+
+    const newHash = hashPassword(newPass);
+    users[index].passwordHash = newHash;
+    this.set('projun_users', users);
+    cloudDatabaseService.updateUser(userId, { passwordHash: newHash });
+
+    this.logAudit(userId, users[index].fullName, users[index].role, 'PASSWORD_CHANGE_SUCCESS', `Password changed directly from profile settings`);
     return { success: true };
   }
 
@@ -437,13 +460,12 @@ class StorageService {
     const updatedUser: User = {
       ...existing,
       ...updates,
-      id: existing.id, // Immutable
-      role: existing.role, // Immutable via general profile edit
-      username: existing.username // Immutable
+      id: existing.id // Immutable
     };
 
     users[index] = updatedUser;
     this.set('projun_users', users);
+    cloudDatabaseService.updateUser(userId, updates);
 
     // Sync corresponding profile
     if (existing.role === 'ELDERLY_USER') {
@@ -619,13 +641,17 @@ class StorageService {
       username: 'senior_user',
       preferredName: 'Senior Citizen',
       age: 68,
-      streakDays: 4,
+      streakDays: 0,
       lastActiveDate: new Date().toISOString().split('T')[0],
       completedToday: false,
-      overallCognitiveIndex: 78,
-      mindJourneyStage: 'PRACTICING',
-      mindJourneyProgress: 68,
-      favoriteActivity: 'memory-match',
+      overallCognitiveIndex: 0,
+      mindJourneyStage: 'BEGINNING',
+      mindJourneyProgress: 0,
+      favoriteActivity: 'memory-pairs',
+      currentRank: 'BEGINNER_1',
+      rankScore: 0,
+      rankProgress: 0,
+      performanceTrend: 'stable',
       emergencyContact: {
         name: 'Family Mentor / Caregiver',
         relationship: 'Primary Contact',
@@ -638,6 +664,35 @@ class StorageService {
   public saveElderlyProfile(profile: ElderlyProfile): void {
     this.set(`projun_elderly_profile_${profile.userId}`, profile);
     this.set('projun_elderly_profile_default', profile);
+  }
+
+  // --- Rank History ---
+  public getRankHistory(userId?: string): RankHistoryEntry[] {
+    const key = `projun_rank_history_${userId || 'default'}`;
+    return this.get<RankHistoryEntry[]>(key, []);
+  }
+
+  public addRankHistory(entry: RankHistoryEntry): void {
+    const history = this.getRankHistory(entry.userId);
+    history.unshift(entry);
+    this.set(`projun_rank_history_${entry.userId}`, history);
+  }
+
+  // --- Mentor Performance Alerts ---
+  public getMentorAlerts(mentorId?: string): MentorPerformanceAlert[] {
+    return this.get<MentorPerformanceAlert[]>('projun_mentor_performance_alerts', []);
+  }
+
+  public addMentorAlert(alert: MentorPerformanceAlert): void {
+    const alerts = this.getMentorAlerts();
+    alerts.unshift(alert);
+    this.set('projun_mentor_performance_alerts', alerts);
+  }
+
+  public markMentorAlertRead(alertId: string): void {
+    const alerts = this.getMentorAlerts();
+    const updated = alerts.map((a) => (a.id === alertId ? { ...a, read: true } : a));
+    this.set('projun_mentor_performance_alerts', updated);
   }
 
   // --- Domain Scores & Game Sessions ---
@@ -657,17 +712,91 @@ class StorageService {
     const sessions = this.getGameSessions();
     sessions.unshift(session);
     this.set('projun_game_sessions', sessions);
+
+    // Evaluate Patient Rank Progression and Trends
+    const profile = this.getElderlyProfile(session.userId);
+    const userSessions = sessions.filter((s) => s.userId === session.userId || !s.userId);
+    const evalResult = rankingService.evaluatePatientRank(profile.currentRank || 'ALPHA_2', userSessions);
+
+    const oldRank = profile.currentRank || 'ALPHA_2';
+    const newRank = evalResult.currentRank;
+
+    profile.currentRank = newRank;
+    profile.rankScore = evalResult.overallScore;
+    profile.rankProgress = evalResult.rankProgress;
+    profile.performanceTrend = evalResult.trend;
+    this.saveElderlyProfile(profile);
+
+    // If Rank Promoted
+    if (evalResult.isPromoted && oldRank !== newRank) {
+      const oldRankTitle = rankingService.getRankDef(oldRank).title;
+      const newRankTitle = rankingService.getRankDef(newRank).title;
+
+      this.addRankHistory({
+        id: `rh_${Date.now()}`,
+        userId: session.userId,
+        previousRank: oldRank,
+        newRank,
+        performanceScore: evalResult.overallScore,
+        reason: `Reached score threshold for ${newRankTitle}`,
+        createdAt: new Date().toISOString()
+      });
+
+      this.addMentorAlert({
+        id: `alt_${Date.now()}`,
+        mentorId: 'mentor-1',
+        patientId: session.userId,
+        patientName: profile.name,
+        type: 'RANK_PROMOTION',
+        severity: 'low',
+        title: 'Rank Milestone Achieved',
+        message: `Patient has shown sustained improvement and reached ${newRankTitle}.`,
+        previousRank: oldRank,
+        newRank,
+        recentAccuracy: evalResult.accuracyAverage,
+        recentResponseTime: evalResult.responseTimeAverage,
+        read: false,
+        createdAt: new Date().toISOString()
+      });
+    }
+
+    // If Rank Demoted (Sustained decrease across rolling window)
+    if (evalResult.isDemoted && oldRank !== newRank) {
+      const oldRankTitle = rankingService.getRankDef(oldRank).title;
+      const newRankTitle = rankingService.getRankDef(newRank).title;
+
+      this.addRankHistory({
+        id: `rh_${Date.now()}`,
+        userId: session.userId,
+        previousRank: oldRank,
+        newRank,
+        performanceScore: evalResult.overallScore,
+        reason: `Performance adjusted to ${newRankTitle}`,
+        createdAt: new Date().toISOString()
+      });
+
+      this.addMentorAlert({
+        id: `alt_${Date.now()}`,
+        mentorId: 'mentor-1',
+        patientId: session.userId,
+        patientName: profile.name,
+        type: 'RANK_DROP',
+        severity: 'medium',
+        title: 'Rank Update',
+        message: `Patient's performance rank has changed from ${oldRankTitle} to ${newRankTitle}. Recent average accuracy: ${evalResult.accuracyAverage}%.`,
+        previousRank: oldRank,
+        newRank,
+        recentAccuracy: evalResult.accuracyAverage,
+        recentResponseTime: evalResult.responseTimeAverage,
+        read: false,
+        createdAt: new Date().toISOString()
+      });
+    }
   }
 
   // --- Reminders & Routines ---
   public getReminders(userId: string): Reminder[] {
-    const defaultReminders: Reminder[] = [
-      { id: 'rem-1', userId, title: 'Morning Heart Medication & Hydration', time: '08:30 AM', category: 'medication', completed: true, frequency: 'daily', soundEnabled: true, createdAt: '2026-08-01' },
-      { id: 'rem-2', userId, title: 'Drink Warm Glass of Water', time: '11:00 AM', category: 'hydration', completed: false, frequency: 'daily', soundEnabled: true, createdAt: '2026-08-01' },
-      { id: 'rem-3', userId, title: 'Afternoon Brain Exercise (Memory Match)', time: '03:30 PM', category: 'activity', completed: false, frequency: 'daily', soundEnabled: true, createdAt: '2026-08-01' },
-      { id: 'rem-4', userId, title: 'Evening Check-in with Family Mentor', time: '06:00 PM', category: 'family', completed: false, frequency: 'daily', soundEnabled: true, createdAt: '2026-08-01' }
-    ];
-    return this.get<Reminder[]>(`projun_reminders_${userId}`, defaultReminders);
+    return this.get<Reminder[]>(`projun_reminders_${userId}`, []);
   }
 
   public saveReminders(userId: string, reminders: Reminder[]): void {
@@ -676,10 +805,7 @@ class StorageService {
 
   // --- Mood Entries ---
   public getMoodEntries(userId: string): MoodEntry[] {
-    return this.get<MoodEntry[]>(`projun_mood_${userId}`, [
-      { id: 'm-1', userId, rating: 'great', note: 'Felt refreshed after morning garden stroll', timestamp: new Date(Date.now() - 86400000).toISOString() },
-      { id: 'm-2', userId, rating: 'good', note: 'Enjoyed morning herbal tea and music', timestamp: new Date().toISOString() }
-    ]);
+    return this.get<MoodEntry[]>(`projun_mood_${userId}`, []);
   }
 
   public saveMoodEntries(userId: string, entries: MoodEntry[]): void {
@@ -688,32 +814,7 @@ class StorageService {
 
   // --- Memory Photos ---
   public getMemoryPhotos(userId: string): MemoryPhoto[] {
-    return this.get<MemoryPhoto[]>(`projun_photos_${userId}`, [
-      {
-        id: 'photo-1',
-        userId,
-        title: 'Festive Family Gathering',
-        description: 'Celebrating joyful festival moments together with loved ones.',
-        photoUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=80',
-        year: '2024',
-        peopleInPhoto: ['Family Members', 'Close Companions'],
-        relationship: 'Family Gathering',
-        location: 'Home Living Room',
-        createdAt: '2026-01-10'
-      },
-      {
-        id: 'photo-2',
-        userId,
-        title: 'Serene Nature Walk',
-        description: 'Walking beneath the grand green trees on a calm misty morning.',
-        photoUrl: 'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?auto=format&fit=crop&w=800&q=80',
-        year: '2023',
-        peopleInPhoto: ['Companion', 'Walking Group'],
-        relationship: 'Friendship & Wellness',
-        location: 'Botanical Garden',
-        createdAt: '2026-02-14'
-      }
-    ]);
+    return this.get<MemoryPhoto[]>(`projun_photos_${userId}`, []);
   }
 
   public saveMemoryPhotos(userId: string, photos: MemoryPhoto[]): void {
@@ -722,19 +823,7 @@ class StorageService {
 
   // --- Messages ---
   public getMessages(): Message[] {
-    return this.get<Message[]>('projun_messages', [
-      {
-        id: 'msg-1',
-        senderId: 'mentor-1',
-        senderName: 'Family Mentor',
-        senderRole: 'CAREGIVER',
-        recipientId: 'patient-1',
-        recipientName: 'Senior Citizen User',
-        content: 'Good morning! Remember to complete your daily memory activity after breakfast and stay hydrated.',
-        timestamp: new Date(Date.now() - 3600000).toISOString(),
-        read: true
-      }
-    ]);
+    return this.get<Message[]>('projun_messages', []);
   }
 
   public saveMessages(messages: Message[]): void {
