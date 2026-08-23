@@ -31,3 +31,9 @@ Thumbs.db
 *.ntvs*
 *.njsproj
 *.sln
+
+# Android build outputs
+android/app/build/
+android/build/
+android/.gradle/
+android/captures/
