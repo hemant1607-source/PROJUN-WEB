@@ -1,0 +1,305 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { UserRole } from '../../types';
+import {
+  UserPlus,
+  Eye,
+  EyeOff
+} from 'lucide-react';
+import { AppLogo } from '../common/AppLogo';
+
+interface SignUpPageProps {
+  onSuccess: (role: UserRole) => void;
+  onGoToLogin: () => void;
+}
+
+export const SignUpPage: React.FC<SignUpPageProps> = ({ onSuccess, onGoToLogin }) => {
+  const { register, checkUsernameAvailable } = useAuth();
+
+  const [fullName, setFullName] = useState('');
+  const [preferredName, setPreferredName] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [role, setRole] = useState<UserRole>('ELDERLY_USER');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const [usernameStatus, setUsernameStatus] = useState<{ checked: boolean; available: boolean; message: string }>({
+    checked: false,
+    available: false,
+    message: ''
+  });
+
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Live Unique Username Validation
+  useEffect(() => {
+    if (!username || username.trim().length === 0) {
+      setUsernameStatus({ checked: false, available: false, message: '' });
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      const res = checkUsernameAvailable(username);
+      if (res.available) {
+        setUsernameStatus({ checked: true, available: true, message: '✓ Username is available' });
+      } else {
+        setUsernameStatus({ checked: true, available: false, message: `✕ ${res.error || 'Username is unavailable'}` });
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [username, checkUsernameAvailable]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!fullName.trim()) {
+      setError('Please enter your full name.');
+      return;
+    }
+
+    if (!usernameStatus.available) {
+      setError(usernameStatus.message || 'Please choose an available username.');
+      return;
+    }
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    const result = register({
+      fullName: fullName.trim(),
+      preferredName: preferredName.trim() || undefined,
+      username: username.trim(),
+      mobileNumber: mobileNumber.trim(),
+      password,
+      role
+    });
+
+    setIsSubmitting(false);
+    if (result.success && result.user) {
+      onSuccess(result.user.role);
+    } else {
+      setError(result.error || 'Failed to create account.');
+    }
+  };
+
+  return (
+    <div className="container" style={{ maxWidth: '560px', padding: 'var(--space-8) var(--space-4)' }}>
+      <div className="card" style={{ padding: 'var(--space-8)', border: '1px solid rgba(99, 102, 241, 0.25)' }}>
+        {/* Brand Header */}
+        <div style={{ textAlign: 'center', marginBottom: 'var(--space-6)' }}>
+          <div style={{ display: 'inline-block', marginBottom: 'var(--space-2)' }}>
+            <AppLogo
+              size={64}
+              className="cute-mascot-img"
+              borderRadius="16px"
+              style={{
+                border: '1px solid rgba(99, 102, 241, 0.4)',
+                boxShadow: '0 8px 24px rgba(99, 102, 241, 0.45)'
+              }}
+            />
+          </div>
+          <h1 style={{ fontSize: 'calc(1.6rem * var(--font-scale))', fontWeight: 800 }}>
+            Create your PROJUN account
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 'calc(0.9rem * var(--font-scale))', marginTop: '4px' }}>
+            Cognitive wellness, memory engagement, and sovereign mentor connection
+          </p>
+        </div>
+
+        {error && (
+          <div
+            style={{
+              backgroundColor: 'rgba(239, 68, 68, 0.15)',
+              border: '1px solid var(--danger)',
+              color: '#fca5a5',
+              padding: 'var(--space-3)',
+              borderRadius: 'var(--radius-md)',
+              fontSize: '0.88rem',
+              marginBottom: 'var(--space-4)'
+            }}
+          >
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          {/* Full Name */}
+          <div>
+            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+              FULL NAME *
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Enter your full name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              autoComplete="name"
+              required
+            />
+          </div>
+
+          {/* Preferred Name / Nickname */}
+          <div>
+            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+              PREFERRED CALLING NAME (Optional)
+            </label>
+            <input
+              type="text"
+              placeholder="What should PROJUN call you? (e.g. Grandma, Dad, or first name)"
+              value={preferredName}
+              onChange={(e) => setPreferredName(e.target.value)}
+              autoComplete="nickname"
+            />
+          </div>
+
+          {/* Unique Username */}
+          <div>
+            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+              UNIQUE USERNAME *
+            </label>
+            <div style={{ position: 'relative' }}>
+              <span style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontWeight: 700 }}>
+                @
+              </span>
+              <input
+                type="text"
+                placeholder="choose_a_unique_username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                style={{ paddingLeft: '32px' }}
+                autoComplete="username"
+                required
+              />
+            </div>
+            {usernameStatus.checked && (
+              <span
+                style={{
+                  fontSize: '0.8rem',
+                  marginTop: '4px',
+                  display: 'block',
+                  fontWeight: 600,
+                  color: usernameStatus.available ? 'var(--success)' : 'var(--danger)'
+                }}
+              >
+                {usernameStatus.message}
+              </span>
+            )}
+          </div>
+
+          {/* Mobile Number */}
+          <div>
+            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+              MOBILE NUMBER * (India +91)
+            </label>
+            <input
+              type="tel"
+              placeholder="+91 98765 43210"
+              value={mobileNumber}
+              onChange={(e) => setMobileNumber(e.target.value)}
+              autoComplete="tel"
+              required
+            />
+          </div>
+
+          {/* Role Selection */}
+          <div>
+            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+              ACCOUNT ROLE *
+            </label>
+            <select value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
+              <option value="ELDERLY_USER">👴 Senior Citizen / Patient</option>
+              <option value="CAREGIVER">🤝 Family Mentor / Caregiver</option>
+              <option value="DOCTOR">🩺 Healthcare Professional (Specialist)</option>
+            </select>
+          </div>
+
+          {/* Password */}
+          <div>
+            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+              PASSWORD * (Min. 8 characters)
+            </label>
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Create a strong password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  position: 'absolute',
+                  right: '12px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer'
+                }}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </div>
+
+          {/* Confirm Password */}
+          <div>
+            <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: '6px', color: 'var(--text-primary)' }}>
+              CONFIRM PASSWORD *
+            </label>
+            <input
+              type={showPassword ? 'text' : 'password'}
+              placeholder="Re-enter your password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              autoComplete="new-password"
+              required
+            />
+          </div>
+
+          {/* Submit CTA */}
+          <button
+            type="submit"
+            className="btn btn-primary btn-hero"
+            disabled={isSubmitting}
+            style={{ width: '100%', marginTop: 'var(--space-2)' }}
+          >
+            <UserPlus size={18} />
+            <span>CREATE ACCOUNT</span>
+          </button>
+        </form>
+
+        {/* Footer */}
+        <div style={{ marginTop: 'var(--space-6)', textAlign: 'center', borderTop: '1px solid var(--border)', paddingTop: 'var(--space-4)' }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+            Already have an account?{' '}
+            <button
+              className="btn btn-ghost"
+              onClick={onGoToLogin}
+              style={{ color: 'var(--primary)', fontWeight: 700, padding: 0 }}
+            >
+              Sign In here
+            </button>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
