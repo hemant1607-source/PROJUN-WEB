@@ -6,20 +6,9 @@
   padding: 0;
 }
 
-/* Unique Fine Cute Healing Cross (+) Cursor Fallback */
-@media (hover: hover) and (pointer: fine) {
-  html, body {
-    cursor: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='4' y='10' width='16' height='4' rx='2' fill='%230D9488' stroke='%23FFFFFF' stroke-width='0.8'/%3E%3Crect x='10' y='4' width='4' height='16' rx='2' fill='%230D9488' stroke='%23FFFFFF' stroke-width='0.8'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='%23FFFFFF'/%3E%3C/svg%3E") 12 12, auto;
-  }
-  
-  a, button, input, select, textarea, [role="button"], .card-interactive {
-    cursor: url("data:image/svg+xml,%3Csvg width='28' height='28' viewBox='0 0 28 28' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='14' cy='14' r='12' stroke='%23EC4899' stroke-width='1.5' fill='rgba(236,72,153,0.15)'/%3E%3Crect x='6' y='12' width='16' height='4' rx='2' fill='%23EC4899' stroke='%23FFFFFF' stroke-width='0.8'/%3E%3Crect x='12' y='6' width='4' height='16' rx='2' fill='%23EC4899' stroke='%23FFFFFF' stroke-width='0.8'/%3E%3Ccircle cx='14' cy='14' r='1.8' fill='%23FFFFFF'/%3E%3C/svg%3E") 14 14, pointer !important;
-  }
-}
-
 html {
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: 18px; /* Base 18px / 1.125rem for elderly & low-vision legibility */
+  line-height: 1.6;
   -webkit-text-size-adjust: 100%;
   font-family: var(--font-sans);
   color: var(--text-primary);
@@ -34,6 +23,7 @@ body {
   background-color: var(--background);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-weight: 500; /* Robust font-weight >= 500 */
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -47,6 +37,7 @@ body {
 input, textarea, [contenteditable="true"] {
   -webkit-user-select: text;
   user-select: text;
+  font-size: 1rem;
 }
 
 #root {
@@ -57,68 +48,88 @@ input, textarea, [contenteditable="true"] {
   background-color: var(--background);
 }
 
-/* Typography with responsive hierarchy & accessible scaling */
+/* Typography with responsive hierarchy & accessible scaling (>= 500 weight) */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
   color: var(--text-primary);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 h1 {
-  font-size: calc(clamp(1.75rem, 3.5vw, 2.5rem) * var(--font-scale));
+  font-size: calc(clamp(1.85rem, 3.8vw, 2.6rem) * var(--font-scale));
+  font-weight: 800;
 }
 
 h2 {
-  font-size: calc(clamp(1.35rem, 2.8vw, 1.85rem) * var(--font-scale));
+  font-size: calc(clamp(1.45rem, 3vw, 2rem) * var(--font-scale));
+  font-weight: 700;
 }
 
 h3 {
-  font-size: calc(clamp(1.15rem, 2.2vw, 1.45rem) * var(--font-scale));
+  font-size: calc(clamp(1.25rem, 2.4vw, 1.6rem) * var(--font-scale));
+  font-weight: 700;
 }
 
 h4 {
-  font-size: calc(clamp(1rem, 1.8vw, 1.2rem) * var(--font-scale));
+  font-size: calc(clamp(1.1rem, 2vw, 1.35rem) * var(--font-scale));
+  font-weight: 600;
 }
 
 p, span, li, button, input, label, select, textarea {
-  font-size: calc(clamp(0.95rem, 1.4vw, 1.05rem) * var(--font-scale));
-  line-height: 1.6;
+  font-size: calc(clamp(1rem, 1.4vw, 1.15rem) * var(--font-scale));
+  line-height: 1.65;
+  font-weight: 500;
 }
 
 .text-sm {
-  font-size: calc(0.875rem * var(--font-scale));
+  font-size: calc(0.92rem * var(--font-scale));
 }
 
 .text-xs {
-  font-size: calc(0.78rem * var(--font-scale));
+  font-size: calc(0.84rem * var(--font-scale));
 }
 
 .text-lg {
-  font-size: calc(1.2rem * var(--font-scale));
+  font-size: calc(1.25rem * var(--font-scale));
 }
 
 .text-xl {
-  font-size: calc(1.4rem * var(--font-scale));
+  font-size: calc(1.5rem * var(--font-scale));
 }
 
-/* Accessible focus states */
+/* Accessible focus states - WCAG 2.2 AAA 4px prominent focus ring */
 :focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline: 4px solid #005a9c !important;
+  outline-offset: 3px !important;
 }
 
-button, a, input, select, textarea {
+/* Universal 56x56px Minimum Tap Target for Interactive Controls */
+button,
+a,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+input[type="text"],
+input[type="password"],
+input[type="tel"],
+input[type="email"],
+select,
+.btn,
+[role="button"] {
+  min-height: var(--min-touch-target);
+  min-width: var(--min-touch-target);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   font-family: inherit;
+  box-sizing: border-box;
 }
 
 /* Layout Containers */
 .app-container {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 0 var(--space-4);
   flex: 1;
@@ -132,23 +143,35 @@ button, a, input, select, textarea {
 }
 
 .mobile-app-frame {
-  max-width: 600px;
+  max-width: 640px;
   margin: 0 auto;
   width: 100%;
 }
 
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Scrollbar refinement */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: var(--background);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.25);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.4);
 }

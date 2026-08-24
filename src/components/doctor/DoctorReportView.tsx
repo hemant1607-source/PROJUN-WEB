@@ -1,7 +1,6 @@
 import React from 'react';
 import { useAppData } from '../../context/AppDataContext';
 import { Printer, ArrowLeft, ShieldCheck, Stethoscope } from 'lucide-react';
-import { exportService } from '../../services/exportService';
 
 interface DoctorReportViewProps {
   onBack: () => void;

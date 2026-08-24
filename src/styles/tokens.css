@@ -1,68 +1,69 @@
 :root {
   /* ==========================================================================
-     ORIGINAL DESIGN TOKENS - DEEP NAVY & ELECTRIC INDIGO THEME
+     WCAG 2.2 AAA TOKENS - COGNITIVE ACCESSIBILITY & DEMENTIA-FRIENDLY THEME
      ========================================================================== */
 
-  /* Foundation & Dark Palette */
+  /* Foundation & Dark High-Contrast Palette */
   --background: #060913;
   --background-secondary: #0b1120;
   --background-tertiary: #10172a;
   
-  /* Surfaces & Glassmorphism */
+  /* Surfaces & Tactile Cards */
   --surface: #0e1628;
-  --surface-card: rgba(15, 23, 42, 0.75);
-  --surface-card-hover: rgba(22, 33, 62, 0.85);
+  --surface-card: #0f172a;
+  --surface-card-hover: #16213e;
   --surface-elevated: #152238;
-  --surface-glass: rgba(15, 23, 42, 0.6);
-  --surface-glass-border: rgba(255, 255, 255, 0.08);
+  --surface-glass: rgba(15, 23, 42, 0.85);
+  --surface-glass-border: rgba(255, 255, 255, 0.18);
 
-  /* Primary Brand Accent - Electric Indigo */
+  /* Primary Brand Accent - High Contrast Electric Indigo */
   --primary: #6366f1;
   --primary-hover: #4f46e5;
   --primary-active: #4338ca;
-  --primary-light: rgba(99, 102, 241, 0.15);
-  --primary-surface: rgba(99, 102, 241, 0.08);
-  --primary-glow: rgba(99, 102, 241, 0.35);
+  --primary-light: rgba(99, 102, 241, 0.22);
+  --primary-surface: rgba(99, 102, 241, 0.14);
+  --primary-glow: rgba(99, 102, 241, 0.4);
 
-  /* Secondary Brand Accent - Cyber Cyan & Royal Violet */
-  --accent-cyan: #06b6d4;
-  --accent-cyan-light: rgba(6, 182, 212, 0.15);
-  --accent-cyan-glow: rgba(6, 182, 212, 0.35);
-  --accent-violet: #8b5cf6;
-  --accent-violet-light: rgba(139, 92, 246, 0.15);
+  /* Secondary Brand Accent - High Contrast Cyber Cyan & Royal Violet */
+  --accent-cyan: #38bdf8;
+  --accent-cyan-light: rgba(56, 189, 248, 0.2);
+  --accent-cyan-glow: rgba(56, 189, 248, 0.4);
+  --accent-violet: #a78bfa;
+  --accent-violet-light: rgba(167, 139, 250, 0.2);
 
   --secondary: #3b82f6;
   --secondary-hover: #2563eb;
-  --secondary-light: rgba(59, 130, 246, 0.15);
+  --secondary-light: rgba(59, 130, 246, 0.2);
 
-  /* Semantic Feedback Colors */
-  --success: #10b981;
-  --success-hover: #059669;
-  --success-light: rgba(16, 185, 129, 0.15);
-  --success-surface: rgba(16, 185, 129, 0.08);
+  /* Semantic Feedback Colors (WCAG AAA >= 4.5:1 on dark) */
+  --success: #34d399;
+  --success-hover: #10b981;
+  --success-light: rgba(52, 211, 153, 0.2);
+  --success-surface: rgba(52, 211, 153, 0.12);
 
-  --warning: #f59e0b;
-  --warning-light: rgba(245, 158, 11, 0.15);
+  --warning: #fbbf24;
+  --warning-light: rgba(251, 191, 36, 0.2);
 
-  --danger: #ef4444;
-  --danger-hover: #dc2626;
-  --danger-light: rgba(239, 68, 68, 0.15);
+  --danger: #f87171;
+  --danger-hover: #ef4444;
+  --danger-light: rgba(248, 113, 113, 0.2);
 
-  /* High-Contrast Typography Hierarchy */
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  /* High-Contrast Typography Hierarchy (>= 7:1 for normal text) */
+  --text-primary: #ffffff;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
   --text-inverse: #060913;
 
-  /* Refined Micro-Borders & Gradients */
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --border-focus: #6366f1;
-  --border-glow: rgba(99, 102, 241, 0.4);
+  /* Accessible Focus & Tactile Borders */
+  --border: rgba(255, 255, 255, 0.18);
+  --border-strong: rgba(255, 255, 255, 0.32);
+  --border-focus: #38bdf8;
+  --border-glow: rgba(99, 102, 241, 0.45);
+  --focus-outline-aaa: 4px solid #005a9c;
 
   --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
-  --gradient-card: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
-  --gradient-hero: radial-gradient(circle at 50% 20%, rgba(99, 102, 241, 0.15) 0%, rgba(6, 182, 212, 0.05) 45%, transparent 70%);
+  --gradient-card: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+  --gradient-hero: radial-gradient(circle at 50% 20%, rgba(99, 102, 241, 0.18) 0%, rgba(6, 182, 212, 0.07) 45%, transparent 70%);
 
   /* Disciplined 8-Point Spacing Scale */
   --space-1: 4px;
@@ -84,21 +85,22 @@
   --radius-xl: 24px;
   --radius-full: 9999px;
 
-  /* Sophisticated Elevation Shadows */
+  /* Elevation Shadows */
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-glow: 0 0 30px rgba(99, 102, 241, 0.25);
-  --shadow-cyan-glow: 0 0 30px rgba(6, 182, 212, 0.25);
-  --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(99, 102, 241, 0.3);
+  --shadow-glow: 0 0 30px rgba(99, 102, 241, 0.3);
+  --shadow-cyan-glow: 0 0 30px rgba(6, 182, 212, 0.3);
+  --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(99, 102, 241, 0.5);
 
-  /* Modern Typography Stack */
-  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  /* WCAG 2.2 AAA Typography & Touch Targets */
+  --font-sans: 'Atkinson Hyperlegible', 'Roboto', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-heading: 'Roboto', 'Outfit', 'Plus Jakarta Sans', sans-serif;
   
   --font-scale: 1;
   --target-scale: 1;
-  --min-touch-target: 48px;
+  --min-touch-target: 56px; /* Minimum 56x56px tap target */
+  --touch-target-gap: 16px;
 
   /* Dynamic Viewports & Mobile Safe Insets */
   --dvh: 100dvh;
@@ -106,13 +108,12 @@
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-left: env(safe-area-inset-left, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
-  --navbar-height-desktop: 72px;
-  --navbar-height-mobile: 62px;
-  --bottom-nav-height: calc(68px + env(safe-area-inset-bottom, 0px));
+  --navbar-height-desktop: 76px;
+  --navbar-height-mobile: 68px;
+  --bottom-nav-height: calc(72px + env(safe-area-inset-bottom, 0px));
 
-  /* Smooth Natural Micro-Transitions */
+  /* Smooth Calm Transitions (No Disorienting Motion) */
   --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
   --transition-normal: 250ms cubic-bezier(0.2, 0, 0, 1);
   --transition-smooth: 350ms cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-bounce: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }

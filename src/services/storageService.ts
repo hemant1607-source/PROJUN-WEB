@@ -25,6 +25,7 @@ import {
 import { cloudDatabaseService } from './cloudDatabaseService';
 import { smsService } from './smsService';
 import { rankingService } from './rankingService';
+import { analyticsService } from './analyticsService';
 import {
   validatePhoneNumber,
   parseInternationalPhone,
@@ -691,7 +692,7 @@ class StorageService {
 
   public markMentorAlertRead(alertId: string): void {
     const alerts = this.getMentorAlerts();
-    const updated = alerts.map((a) => (a.id === alertId ? { ...a, read: true } : a));
+    const updated = alerts.map((a) => (a.id === alertId ? { ...a, read: true, isRead: true } : a));
     this.set('projun_mentor_performance_alerts', updated);
   }
 
@@ -744,10 +745,12 @@ class StorageService {
 
       this.addMentorAlert({
         id: `alt_${Date.now()}`,
+        caregiverId: 'mentor-1',
         mentorId: 'mentor-1',
         patientId: session.userId,
         patientName: profile.name,
         type: 'RANK_PROMOTION',
+        alertType: 'RANK_PROMOTION',
         severity: 'low',
         title: 'Rank Milestone Achieved',
         message: `Patient has shown sustained improvement and reached ${newRankTitle}.`,
@@ -755,6 +758,7 @@ class StorageService {
         newRank,
         recentAccuracy: evalResult.accuracyAverage,
         recentResponseTime: evalResult.responseTimeAverage,
+        isRead: false,
         read: false,
         createdAt: new Date().toISOString()
       });
@@ -777,10 +781,12 @@ class StorageService {
 
       this.addMentorAlert({
         id: `alt_${Date.now()}`,
+        caregiverId: 'mentor-1',
         mentorId: 'mentor-1',
         patientId: session.userId,
         patientName: profile.name,
         type: 'RANK_DROP',
+        alertType: 'RANK_DROP',
         severity: 'medium',
         title: 'Rank Update',
         message: `Patient's performance rank has changed from ${oldRankTitle} to ${newRankTitle}. Recent average accuracy: ${evalResult.accuracyAverage}%.`,
@@ -788,10 +794,14 @@ class StorageService {
         newRank,
         recentAccuracy: evalResult.accuracyAverage,
         recentResponseTime: evalResult.responseTimeAverage,
+        isRead: false,
         read: false,
         createdAt: new Date().toISOString()
       });
     }
+
+    // Evaluate Mathematical Caregiver Alert Rules (Sudden Decline, Sustained Latency Increase)
+    analyticsService.evaluateAlertRules(session.userId, profile.name, 'mentor-1', session, userSessions);
   }
 
   // --- Reminders & Routines ---

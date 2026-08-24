@@ -1,8 +1,0 @@
-{
-  "appId": "com.projun.app",
-  "appName": "PROJUN",
-  "webDir": "dist",
-  "server": {
-    "androidScheme": "https"
-  }
-}

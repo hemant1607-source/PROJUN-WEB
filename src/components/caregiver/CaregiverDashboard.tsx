@@ -388,55 +388,59 @@ export const CaregiverDashboard: React.FC<CaregiverDashboardProps> = ({
               No alerts currently recorded.
             </div>
           ) : (
-            mentorAlerts.map((alert) => (
-              <div
-                key={alert.id}
-                className="card"
-                style={{
-                  padding: 'var(--space-5)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 'var(--space-4)',
-                  borderLeft: `4px solid ${
-                    alert.type === 'RANK_DROP' || alert.type === 'PERFORMANCE_DECLINE'
-                      ? '#f59e0b'
-                      : '#34d399'
-                  }`,
-                  backgroundColor: alert.read ? 'rgba(15, 23, 42, 0.6)' : 'rgba(30, 41, 59, 0.85)'
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                    <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#ffffff' }}>
-                      {alert.title}
-                    </span>
-                    {!alert.read && (
-                      <span className="badge badge-warning" style={{ fontSize: '0.7rem' }}>
-                        New
+            mentorAlerts.map((alert) => {
+              const isAlertRead = alert.isRead || alert.read;
+              const alertType = alert.alertType || alert.type;
+              return (
+                <div
+                  key={alert.id}
+                  className="card"
+                  style={{
+                    padding: 'var(--space-5)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 'var(--space-4)',
+                    borderLeft: `4px solid ${
+                      alertType === 'RANK_DROP' || alertType === 'PERFORMANCE_DECLINE' || alertType === 'SUDDEN_DECLINE'
+                        ? '#f59e0b'
+                        : '#34d399'
+                    }`,
+                    backgroundColor: isAlertRead ? 'rgba(15, 23, 42, 0.6)' : 'rgba(30, 41, 59, 0.85)'
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                      <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#ffffff' }}>
+                        {alert.title}
                       </span>
-                    )}
+                      {!isAlertRead && (
+                        <span className="badge badge-warning" style={{ fontSize: '0.7rem' }}>
+                          New
+                        </span>
+                      )}
+                    </div>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>
+                      {alert.message}
+                    </p>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
+                      {new Date(alert.createdAt).toLocaleString()}
+                    </span>
                   </div>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>
-                    {alert.message}
-                  </p>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
-                    {new Date(alert.createdAt).toLocaleString()}
-                  </span>
-                </div>
 
-                {!alert.read && (
-                  <button
-                    className="btn btn-outline"
-                    onClick={() => markAlertAsRead(alert.id)}
-                    style={{ fontSize: '0.8rem', padding: '6px 12px', whiteSpace: 'nowrap' }}
-                  >
-                    <Check size={14} />
-                    <span>Mark Read</span>
-                  </button>
-                )}
-              </div>
-            ))
+                  {!isAlertRead && (
+                    <button
+                      className="btn btn-outline"
+                      onClick={() => markAlertAsRead(alert.id)}
+                      style={{ fontSize: '0.8rem', padding: '6px 12px', whiteSpace: 'nowrap' }}
+                    >
+                      <Check size={14} />
+                      <span>Mark Read</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
       )}

@@ -1,141 +1,130 @@
 # PROJUN 🧠✨
+
 > **PLAY. REMEMBER. CONNECT.**  
-> *AI-Powered Cognitive Wellness, Memory Reminiscence & Multi-Role Healthcare Companion Platform*
+> *Cognitive Stimulation, Routine Care & Reminiscence Platform for Seniors, Mentors, and Doctors.*
 
 ---
 
-## 🌟 Overview
-**PROJUN** is a modern, high-precision cognitive wellness and routine care platform designed for senior citizens, supportive family mentors, accredited medical practitioners, and administrators.
+## 📖 Overview
 
-Built with dark-mode glassmorphism aesthetics, sensory chimes, interactive mascot animations, double-ring magnetic cursor precision, and 26 modular, cleanly separated pages, PROJUN provides a welcoming, accessible, and clinically calibrated environment for daily brain fitness, routine management, and memory reminiscence.
+**PROJUN** is a lightweight, accessible cognitive wellness platform engineered for elderly citizens, supportive family mentors, accredited medical professionals, and administrators.
 
----
-
-## ✨ Key Features & Architecture
-
-### 1. 🚪 Focused Direct Login & OTP Recovery
-- **Dedicated Entry**: Clean, uncluttered Login Page (`PUBLIC_LOGIN`) as the primary default entry screen.
-- **100% Manual Authentication**: Clean, secure sign-up without automatic dummy data or forced pre-fills.
-- **Forgot Password with 6-Digit OTP**: 4-step mobile OTP verification with live countdown timers, SMS gateway simulation, and password reset.
-
-### 2. 👤 Dedicated User Profile & Preferences
-- **Custom Profile**: Manage Full Name, Preferred Calling Name, Mobile Number, Email, and Mascot Avatars (`👴`, `👵`, `🌸`, `🦚`, `🧘‍♂️`, etc.).
-- **Emergency Contact**: Direct mentor / emergency helpline links for seniors.
-- **Sensory & Accessibility Preferences**: Instant font scaling (Normal, Large, XL), high-contrast borders, audio chimes, and voice narration.
-- **In-Page Security**: Integrated password change and secure session logout.
-
-### 3. 📋 Daily Tasks & Routine Checklist
-- **Step-by-Step Daily Checklist**: Medication, Hydration, Nutritious Meal, Mind Workout, Gentle Walk, and Family Call.
-- **Tactile Senior Controls**: Large, accessible checkboxes with positive audio feedback chimes and celebration confetti upon completion.
-- **Category Filtering**: Filter by All, To-Do, Medication, Brain Games, Daily Habits, or Completed.
-- **Custom Routine Task Modal**: Add custom recurring routines with custom times, categories, and notes.
-
-### 4. 🎮 12 Calibrated Cognitive Agility Activities
-- 🃏 **Memory Match**: Spatial card pairing with harmonic audio cues.
-- 🖼️ **Picture Recall**: Visual stimulus retention and recognition.
-- 📖 **Word Recall**: Semantic vocabulary focus and verbal agility.
-- 🔢 **Number Recall**: Forward and reverse digit span challenges.
-- 🧩 **Pattern Recognition**: Abstract geometric sequences and matrix logic.
-- 🌻 **Simple Calculation / Number Garden**: Arithmetic agility and processing speed.
-- 🔍 **Object Matching**: Categorical and contextual pairing.
-- 🎶 **Sequence Memory**: Multi-octave musical tone and pattern recall.
-- 🔎 **Attention Challenge**: Selective visual focus and spot-the-difference.
-- 🧺 **Category Sorting**: Executive sorting and conceptual clustering.
-- 📸 **Family Photo Recall**: Personalized family memories and nostalgic prompts.
-- 📅 **Routine Sequencing**: Everyday multi-step temporal planning.
-
-### 5. 👥 4 Distinct Sovereign Workspaces
-- **👴 Senior Citizens**: Big touch targets, high contrast, voice assistance, daily streak journeys, photo journals, and melodic Indian classical raags.
-- **🤝 Family Mentors / Caregivers**: Real-time progress monitoring, cognitive trend charts, reminder scheduling, and encrypted family messaging.
-- **🩺 Healthcare Professionals**: Clinical cognitive score indexes, verified accreditation directories (AIIMS, NIMHANS, Apollo), and progress reports.
-- **🛡️ System Administrators**: Tamper-evident audit trails, user role oversight, and system security monitors.
+The application features **22 clinically calibrated cognitive stimulation activities**, customizable daily routines, photo reminiscence albums, melodic classical audio therapy, integrated voice assistant controls, and multi-role dashboards—all styled with a dark-first, accessible glassmorphism design system.
 
 ---
 
-## 🗺️ 26 Modular Pages Sitemap
+## 🏗 Project Architecture & Structure
 
-| # | Page / View | Component | Description |
-|---|---|---|---|
-| 1 | `PUBLIC_LOGIN` | `LoginPage.tsx` | Clean direct entry login |
-| 2 | `PUBLIC_REGISTER` | `SignUpPage.tsx` | Manual account creation |
-| 3 | `PUBLIC_FORGOT_PASSWORD` | `ForgotPasswordPage.tsx` | 6-Digit OTP password recovery |
-| 4 | `USER_PROFILE` | `UserProfilePage.tsx` | User profile & accessibility settings |
-| 5 | `TASKS_MANAGER` | `TasksManagerPage.tsx` | Daily tasks & routine checklist |
-| 6 | `PUBLIC_LANDING` | `LandingPage.tsx` | Platform overview & exploration |
-| 7 | `PUBLIC_ABOUT` | `AboutPage.tsx` | Mission & scientific background |
-| 8 | `PUBLIC_FEATURES` | `FeaturesPage.tsx` | Cognitive agility capabilities |
-| 9 | `PUBLIC_HOW_IT_WORKS` | `HowItWorksPage.tsx` | 4-step workflow guide |
-| 10 | `PUBLIC_EXPLORE` | `ExploreActivitiesPage.tsx` | Activity catalog |
-| 11 | `PUBLIC_FOR_FAMILIES` | `ForFamiliesPage.tsx` | Family Mentors portal information |
-| 12 | `PUBLIC_FOR_DOCTORS` | `ForDoctorsPage.tsx` | Healthcare specialists & centers |
-| 13 | `PUBLIC_USER_GUIDANCE` | `UserGuidancePage.tsx` | Senior accessibility manual |
-| 14 | `PUBLIC_ACCESSIBILITY` | `AccessibilityPage.tsx` | Visual & auditory settings |
-| 15 | `PUBLIC_CONTACT` | `ContactPage.tsx` | Contact & emergency helplines |
-| 16 | `ELDERLY_HOME` | `ElderlyHome.tsx` | Senior dashboard & daily hub |
-| 17 | `GAMES_HUB` | `GamesHub.tsx` | 12 Cognitive agility activities hub |
-| 18 | `MIND_JOURNEY` | `MindJourneyProgress.tsx` | Mind Journey health analytics |
-| 19 | `MEMORY_JOURNAL` | `MemoryJournal.tsx` | Photo memories & reminiscence |
-| 20 | `MUSIC_REMINISCENCE` | `MusicReminiscence.tsx` | Indian Classical Raags & audio therapy |
-| 21 | `CAREGIVER_DASHBOARD` | `CaregiverDashboard.tsx` | Caregiver & Mentor hub |
-| 22 | `CAREGIVER_REMINDERS` | `CaregiverReminders.tsx` | Care routine creator & manager |
-| 23 | `CAREGIVER_MESSAGES` | `CaregiverMessages.tsx` | Senior-caregiver chat |
-| 24 | `DOCTOR_DASHBOARD` | `DoctorDashboard.tsx` | Doctor consultation hub |
-| 25 | `DOCTOR_REPORT` | `DoctorReportView.tsx` | Clinical longitudinal report |
-| 26 | `ADMIN_DASHBOARD` | `AdminDashboard.tsx` | Admin audit & security console |
+The codebase is organized so that any developer can understand how state and routing flow within 2 minutes:
+
+```
+PROJUN/
+├── .github/
+│   └── workflows/
+│       ├── deploy.yml         # GitHub Pages automated deployment workflow
+│       └── ci.yml             # Continuous Integration & TypeScript/Vite verification
+├── public/                    # Static favicon, branding assets, .nojekyll
+├── src/
+│   ├── assets/                # App brand logo
+│   ├── components/
+│   │   ├── admin/             # System administrator console & audit logs
+│   │   ├── caregiver/         # Family mentor hub, alerts, reminders & chat
+│   │   ├── common/            # Shared UI elements (Modals, Badges, Cursors, Mascot)
+│   │   ├── doctor/            # Clinical specialist portal & printable reports
+│   │   ├── elderly/           # Senior daily hub, tasks, photo journal & voice assistant
+│   │   ├── games/             # 22 Cognitive stimulation games & GameContainer
+│   │   ├── layout/            # Navbar, mobile BottomNav, and Footer
+│   │   ├── public/            # Public marketing, auth & recovery views
+│   │   └── user/              # User profile & settings
+│   ├── context/               # Global state providers (Accessibility, AppData, Auth, I18n)
+│   ├── data/                  # Country dialing codes & phone validation
+│   ├── i18n/                  # 20-Language translation dictionaries
+│   ├── services/              # Core business services (AI, Analytics, Cloud, Sounds, Speech)
+│   ├── styles/                # CSS design system (tokens, components, dashboard, games)
+│   ├── types/                 # Consolidated TypeScript type definitions
+│   ├── utils/                 # Utilities (XSS sanitizer)
+│   ├── App.tsx                # Master routing & top-level view orchestration
+│   ├── main.tsx               # Application bootstrap
+│   └── vite-env.d.ts
+├── index.html                 # HTML shell
+├── package.json               # Dependencies & build scripts
+├── tsconfig.json              # TypeScript configuration
+└── vite.config.ts             # Vite build configuration
+```
 
 ---
 
-## 🚀 Quick Start (Local Setup)
+## ⚡ Core Concepts & Data Flow
 
-### Prerequisites
-- Node.js (v18 or higher)
-- npm (v9 or higher)
+1. **Local-First & Resilient Sync**:
+   - `storageService.ts` provides local-first data caching for game sessions, reminders, mood entries, and profiles.
+   - `cloudDatabaseService.ts` ensures multi-tab BroadcastChannel syncing and optional Firebase persistence.
+2. **Role-Based Routing**:
+   - `App.tsx` handles role-based view switching based on `useAuth()`.
+   - Roles include: `ELDERLY_USER` (Patient), `CAREGIVER` (Mentor), `DOCTOR` (Specialist), and `ADMIN`.
+3. **Accessibility-First**:
+   - `AccessibilityContext.tsx` dynamically sets `data-text-size`, `data-high-contrast`, and `data-reduced-motion` attributes on the HTML root element.
+   - Web Speech API and synthetic Web Audio provide instant voice narration and tactile feedback.
 
-### Installation
+---
+
+## 🚀 How to Run & Edit Locally
+
+### 1. Prerequisites
+- **Node.js**: v18.0.0 or higher
+- **npm**: v9.0.0 or higher
+
+### 2. Installation
 ```bash
-# 1. Install dependencies
+# Install all dependencies
 npm install
+```
 
-# 2. Start the development server
+### 3. Start Development Server
+```bash
+# Launch Vite dev server
 npm run dev
-
-# 3. Open in browser
-http://localhost:3000
 ```
+Open your browser at `http://localhost:3000` (or `http://localhost:5173`).
 
-### Production Build
+### 4. Build for Production
 ```bash
+# TypeScript verification + Vite production bundling
 npm run build
+```
+The compiled output will be generated in the `dist/` directory.
+
+### 5. Preview Production Build
+```bash
+npm run preview
 ```
 
 ---
 
-## 📱 Converting to Mobile App (Android / iOS)
-This project is built with standard Vite + React and is ready for native packaging with Capacitor:
-```bash
-# Install Capacitor
-npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios
+## 🔄 Automated CI/CD & Deployment
 
-# Initialize Capacitor
-npx cap init "PROJUN" "com.projun.app" --web-dir "dist"
+This repository includes two GitHub Actions workflows:
 
-# Build & Add Platforms
-npm run build
-npx cap add android
-npx cap add ios
-npx cap sync
-```
+1. **Deploy to GitHub Pages (`.github/workflows/deploy.yml`)**:
+   - Automatically builds the web application upon every push to `main` branch.
+   - Generates `.nojekyll` and publishes the static build artifacts directly to GitHub Pages.
+
+2. **Continuous Integration (`.github/workflows/ci.yml`)**:
+   - Triggers on pushes and Pull Requests.
+   - Validates TypeScript types and verifies that the production build completes with 0 errors.
 
 ---
 
-## 🛠 Tech Stack
-- **Frontend Framework**: React 19 + TypeScript + Vite
-- **Design System**: Dark-First Glassmorphism Vanilla CSS Design Tokens
-- **Icons**: Lucide React
-- **Animations**: CSS Keyframe Physics (`cuteFloat`, `heartFloatUp`) + Canvas Confetti
-- **Audio & Speech**: Browser Web Audio Synthesizer + Web Speech Synthesis API
+## 🛠 Key Commands Summary
+
+| Command | Action |
+| :--- | :--- |
+| `npm run dev` | Start local Vite development server with Hot Module Replacement (HMR) |
+| `npm run build` | Validate TypeScript types and create optimized production bundle in `dist/` |
+| `npm run preview` | Locally preview the production build |
 
 ---
 
 ## 📄 License
-This project is developed for cognitive wellness, memory support, and healthcare accessibility.
+Developed for cognitive wellness, accessibility, and elderly healthcare support.
+

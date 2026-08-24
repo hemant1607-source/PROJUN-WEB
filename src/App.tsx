@@ -18,13 +18,12 @@ import { FeaturesPage } from './components/public/FeaturesPage';
 import { HowItWorksPage } from './components/public/HowItWorksPage';
 import { ForFamiliesPage } from './components/public/ForFamiliesPage';
 import { ForDoctorsPage } from './components/public/ForDoctorsPage';
-import { UserGuidancePage } from './components/public/UserGuidancePage';
-import { ExploreActivitiesPage } from './components/public/ExploreActivitiesPage';
 import { AccessibilityPage } from './components/public/AccessibilityPage';
 import { ContactPage } from './components/public/ContactPage';
 import { LoginPage } from './components/public/LoginPage';
 import { SignUpPage } from './components/public/SignUpPage';
 import { ForgotPasswordPage } from './components/public/ForgotPasswordPage';
+import { UserGuidanceManual } from './components/common/UserGuidanceManual';
 
 // User & Elderly Views
 import { UserProfilePage } from './components/user/UserProfilePage';
@@ -230,11 +229,11 @@ const MainAppContent: React.FC = () => {
             onStartGameDirect={(game) => handleStartGame(game)}
           />
         )}
-        {currentView === 'PUBLIC_EXPLORE' && <ExploreActivitiesPage onStartGame={handleStartGame} />}
+        {currentView === 'PUBLIC_EXPLORE' && <GamesHub onStartGame={handleStartGame} />}
         {currentView === 'PUBLIC_ABOUT' && <AboutPage />}
         {currentView === 'PUBLIC_FEATURES' && <FeaturesPage />}
         {currentView === 'PUBLIC_HOW_IT_WORKS' && <HowItWorksPage />}
-        {currentView === 'PUBLIC_USER_GUIDANCE' && <UserGuidancePage />}
+        {currentView === 'PUBLIC_USER_GUIDANCE' && <UserGuidanceManual isFullPage={true} />}
         {currentView === 'PUBLIC_FOR_FAMILIES' && <ForFamiliesPage />}
         {currentView === 'PUBLIC_FOR_DOCTORS' && <ForDoctorsPage />}
         {currentView === 'PUBLIC_ACCESSIBILITY' && <AccessibilityPage />}

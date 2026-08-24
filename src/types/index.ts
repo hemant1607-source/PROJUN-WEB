@@ -1,4 +1,4 @@
-export type UserRole = 'ELDERLY_USER' | 'CAREGIVER' | 'DOCTOR' | 'ADMIN';
+export type UserRole = 'ELDERLY_USER' | 'PATIENT' | 'CAREGIVER' | 'DOCTOR' | 'ADMIN';
 
 export type TextSize = 'normal' | 'large' | 'extra-large';
 
@@ -24,7 +24,7 @@ export type GameType =
   | 'category-sorting' 
   | 'family-photo-recall' 
   | 'routine-sequencing'
-  // 10 New Patient-Friendly Games (13 to 22)
+  // 10 Patient-Friendly Games (13 to 22)
   | 'memory-pairs'
   | 'what-changed'
   | 'remember-order'
@@ -87,22 +87,38 @@ export interface RankHistoryEntry {
   createdAt: string;
 }
 
-export interface MentorPerformanceAlert {
+export type AlertSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'low' | 'medium' | 'high';
+
+export interface CaregiverAlert {
   id: string;
-  mentorId: string;
+  caregiverId: string;
+  mentorId?: string;
   patientId: string;
-  patientName: string;
-  type: 'RANK_DROP' | 'RANK_PROMOTION' | 'PERFORMANCE_DECLINE' | 'PERFORMANCE_IMPROVEMENT';
-  severity: 'low' | 'medium' | 'high';
+  patientName?: string;
+  alertType?: 'SUDDEN_DECLINE' | 'SUSTAINED_DECLINE' | 'INACTIVITY' | 'RANK_DROP' | 'RANK_PROMOTION' | 'MILESTONE_ACHIEVED' | 'PERFORMANCE_DECLINE' | string;
+  type?: string;
+  severity: AlertSeverity;
   title: string;
   message: string;
   previousRank?: PatientRank;
   newRank?: PatientRank;
   recentAccuracy?: number;
   recentResponseTime?: number;
-  read: boolean;
+  contextualMetrics?: {
+    accuracyDropPercent?: number;
+    reactionTimeIncreasePercent?: number;
+    hoursInactive?: number;
+    recentAccuracy?: number;
+    movingAvgAccuracy?: number;
+    recentReactionTimeMs?: number;
+    movingAvgReactionTimeMs?: number;
+  };
+  isRead: boolean;
+  read?: boolean;
   createdAt: string;
 }
+
+export type MentorPerformanceAlert = CaregiverAlert;
 
 // 20 Supported Global Languages
 export type SupportedLanguage = 
@@ -130,9 +146,10 @@ export type SupportedLanguage =
 export interface User {
   id: string;
   fullName: string;
-  username: string; // e.g. "proto123" (stored lowercase without @)
+  username: string; // e.g. "proto123" (lowercase)
   mobileNumber: string; // e.g. "+91 9876543210"
   email?: string;
+  dateOfBirth?: string;
   passwordHash: string;
   role: UserRole;
   avatar?: string;
@@ -156,8 +173,8 @@ export interface ConnectionRequest {
   toUsername: string;
   toRole: UserRole;
   type: 'MENTOR_LINK' | 'DOCTOR_LINK';
-  relationship?: string; // e.g. "Daughter", "Close Friend", "Consulting Physician"
-  connectionCode?: string; // e.g. "PROJUN-4829"
+  relationship?: string;
+  connectionCode?: string;
   status: ConnectionStatus;
   createdAt: string;
 }
@@ -181,6 +198,8 @@ export interface PatientMentorConnection {
     sendMessages: boolean;
   };
 }
+
+export type CaregiverPatientMapping = PatientMentorConnection;
 
 export interface PatientDoctorConnection {
   id: string;
@@ -206,7 +225,7 @@ export interface DoctorProfile {
   title: string;
   qualification: string;
   specialization: string;
-  registrationNumber: string; // Medical Council Reg No
+  registrationNumber: string;
   hospital: string;
   experienceYears: number;
   location: string;
@@ -243,8 +262,8 @@ export interface ElderlyProfile {
   mindJourneyProgress: number; // 0 - 100
   favoriteActivity: GameType;
   currentRank: PatientRank;
-  rankScore: number; // 0 - 100 overall performance score
-  rankProgress: number; // 0 - 100% progress toward next rank
+  rankScore: number;
+  rankProgress: number;
   performanceTrend: TrendStatus;
   emergencyContact: {
     name: string;
@@ -253,9 +272,25 @@ export interface ElderlyProfile {
   };
 }
 
+export interface TelemetryClick {
+  timestamp: number;
+  latencyMs: number;
+  targetId?: string | number;
+  isCorrect: boolean;
+}
+
+export interface RawGameTelemetry {
+  startTime: number;
+  endTime: number;
+  clicks: TelemetryClick[];
+  incorrectPositions?: (string | number)[];
+  adaptiveAdjustmentsApplied?: number;
+}
+
 export interface GameSessionResult {
   id: string;
   userId: string;
+  gameId?: string;
   gameType: GameType;
   gameTitle: string;
   domain: CognitiveDomain;
@@ -263,11 +298,51 @@ export interface GameSessionResult {
   maxScore: number;
   accuracy: number;
   durationSeconds: number;
+  reactionTimeMs?: number;
   mistakes: number;
   timestamp: string;
   difficulty: DifficultyLevel;
   mindJourneyProgressAwarded: number;
   feedbackMessage: string;
+  rawTelemetry?: RawGameTelemetry;
+}
+
+export interface CognitiveBaseline {
+  id: string;
+  userId: string;
+  metricType: 'accuracy' | 'reaction_time' | 'error_rate' | 'completion_time';
+  baselineValue: number;
+  lastUpdated: string;
+}
+
+export interface StatisticalSummary {
+  rolling7Day: {
+    averageAccuracy: number;
+    averageReactionTimeMs: number;
+    averageErrorCount: number;
+    sessionsCount: number;
+    accuracyTrend: 'up' | 'down' | 'stable';
+    latencyTrend: 'improving' | 'declining' | 'stable';
+  };
+  rolling30Day: {
+    averageAccuracy: number;
+    averageReactionTimeMs: number;
+    averageErrorCount: number;
+    sessionsCount: number;
+  };
+  inactivityHours: number;
+  lastSessionDate: string | null;
+}
+
+export interface PersonalMilestone {
+  id: string;
+  userId: string;
+  type: 'STREAK' | 'SPEED_IMPROVEMENT' | 'ACCURACY_MASTERY' | 'DOMAIN_EXPLORER' | 'CONSISTENCY';
+  title: string;
+  description: string;
+  icon: string;
+  achievedAt: string;
+  metricValue?: string;
 }
 
 export interface DomainScore {

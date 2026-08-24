@@ -1,4 +1,14 @@
-import { User, ElderlyProfile, DoctorProfile, Reminder, Message, ClinicalNote, DomainScore, AuditLog } from '../types';
+import {
+  User,
+  GameSessionResult,
+  CognitiveBaseline,
+  CaregiverAlert,
+  CaregiverPatientMapping,
+  Reminder,
+  Message,
+  MoodEntry,
+  MemoryPhoto
+} from '../types';
 import { normalizePhoneForSearch } from '../data/countryPhoneCodes';
 import { firebaseConfig, isFirebaseConfigured } from './firebaseConfig';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
@@ -10,15 +20,17 @@ import {
   setDoc,
   getDoc,
   getDocs,
-  onSnapshot,
-  enableIndexedDbPersistence
+  query,
+  where,
+  orderBy,
+  limit,
+  onSnapshot
 } from 'firebase/firestore';
 
 /**
  * Universal Global Cloud Database Service
- * Ensures accounts registered on ANY device, browser, or network
- * are immediately synchronized and accessible globally.
- * Provides permanent multi-network session retention.
+ * Ensures accounts, game sessions, and caregiver alerts created on ANY device
+ * are instantly synchronized, permanently persisted, and accessible across networks.
  */
 class CloudDatabaseService {
   private app: FirebaseApp | null = null;
@@ -31,7 +43,6 @@ class CloudDatabaseService {
     this.initFirebase();
     this.initBroadcastChannel();
     this.initNetworkListeners();
-    // Pull latest data from cloud immediately
     this.pullAllFromCloud().catch(() => {});
   }
 
@@ -41,12 +52,12 @@ class CloudDatabaseService {
         const configToUse = isFirebaseConfigured
           ? firebaseConfig
           : {
-              apiKey: 'AIzaSyDemoKeyForProjunCognitiveWellnessApp2026',
-              authDomain: 'projun-cognitive-wellness.firebaseapp.com',
-              projectId: 'projun-cognitive-wellness',
-              storageBucket: 'projun-cognitive-wellness.appspot.com',
-              messagingSenderId: '891234567890',
-              appId: '1:891234567890:web:abcdef1234567890'
+              apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyDemoKeyForProjunCognitiveWellnessApp2026',
+              authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'projun-cognitive-wellness.firebaseapp.com',
+              projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'projun-cognitive-wellness',
+              storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'projun-cognitive-wellness.appspot.com',
+              messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '891234567890',
+              appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:891234567890:web:abcdef1234567890'
             };
 
         this.app = getApps().length === 0 ? initializeApp(configToUse as any) : getApp();
@@ -68,10 +79,12 @@ class CloudDatabaseService {
         this.syncChannel.onmessage = (event) => {
           if (event.data?.type === 'USER_REGISTERED' || event.data?.type === 'USER_UPDATED') {
             this.handleIncomingUserSync(event.data.user);
+          } else if (event.data?.type === 'GAME_SESSION_RECORDED') {
+            this.handleIncomingSessionSync(event.data.session);
           }
         };
       } catch (e) {
-        console.warn('BroadcastChannel sync notice:', e);
+        console.warn('[CloudDB] BroadcastChannel notice:', e);
       }
     }
   }
@@ -80,8 +93,9 @@ class CloudDatabaseService {
     if (typeof window !== 'undefined') {
       window.addEventListener('online', () => {
         this.isOnline = true;
-        console.info('[CloudDB] Network online - syncing with cloud database...');
+        console.info('[CloudDB] Network online - syncing with central cloud database...');
         this.pullAllFromCloud();
+        this.flushOfflineQueue();
       });
 
       window.addEventListener('offline', () => {
@@ -115,7 +129,7 @@ class CloudDatabaseService {
         }
       );
     } catch (e) {
-      // Gracefully continue with local-first cache & REST sync
+      // Gracefully continue with local-first cache
     }
   }
 
@@ -146,7 +160,6 @@ class CloudDatabaseService {
         (lu) => lu.id === cu.id || lu.username.toLowerCase() === cu.username.toLowerCase()
       );
       if (idx >= 0) {
-        // Update existing if cloud data is newer or has matching id
         localUsers[idx] = { ...localUsers[idx], ...cu };
         modified = true;
       } else {
@@ -170,6 +183,15 @@ class CloudDatabaseService {
       localUsers.push(user);
     }
     this.setLocalStore('projun_users', localUsers);
+  }
+
+  private handleIncomingSessionSync(session: GameSessionResult) {
+    if (!session || !session.id) return;
+    const localSessions = this.getLocalStore<GameSessionResult[]>('projun_game_sessions', []);
+    if (!localSessions.some((s) => s.id === session.id)) {
+      localSessions.unshift(session);
+      this.setLocalStore('projun_game_sessions', localSessions);
+    }
   }
 
   /**
@@ -204,7 +226,7 @@ class CloudDatabaseService {
    */
   public async saveUser(user: User): Promise<{ success: boolean; error?: string }> {
     try {
-      // 1. Save to local storage first for zero latency
+      // 1. Save to local storage first for instant zero-latency UI response
       const users = this.getLocalStore<User[]>('projun_users', []);
       const index = users.findIndex(
         (u) => u.id === user.id || u.username.toLowerCase() === user.username.toLowerCase()
@@ -221,13 +243,13 @@ class CloudDatabaseService {
         this.syncChannel.postMessage({ type: 'USER_REGISTERED', user });
       }
 
-      // 3. Write to Cloud Firestore for permanent global cross-device access
+      // 3. Write to Cloud Firestore for permanent cross-device accessibility
       if (this.db) {
         try {
           const userDocRef = doc(this.db, 'users', user.id);
           await setDoc(userDocRef, { ...user, updatedAt: new Date().toISOString() }, { merge: true });
         } catch (dbErr) {
-          console.debug('[CloudDB] Cloud Firestore sync queued for network availability.');
+          console.debug('[CloudDB] Cloud Firestore sync queued.');
         }
       }
 
@@ -246,7 +268,7 @@ class CloudDatabaseService {
     const cleanInput = identifier.trim().toLowerCase().replace(/^@/, '');
     const cleanDigits = normalizePhoneForSearch(identifier).replace(/\D/g, '');
 
-    // 1. Search local cache first
+    // 1. Check local cache first
     let users = this.getLocalStore<User[]>('projun_users', []);
     let user = users.find((u) => {
       if (u.username.toLowerCase() === cleanInput) return true;
@@ -260,21 +282,23 @@ class CloudDatabaseService {
 
     if (user) return user;
 
-    // 2. If not found in local cache, pull from Cloud Firestore
-    try {
-      users = await this.pullAllFromCloud();
-      user = users.find((u) => {
-        if (u.username.toLowerCase() === cleanInput) return true;
-        if (u.email && u.email.toLowerCase() === cleanInput) return true;
-        const userPhoneDigits = u.mobileNumber.replace(/\D/g, '');
-        if (cleanDigits.length >= 7 && (userPhoneDigits === cleanDigits || userPhoneDigits.endsWith(cleanDigits) || cleanDigits.endsWith(userPhoneDigits))) {
-          return true;
-        }
-        return false;
-      });
-      if (user) return user;
-    } catch (e) {
-      // Continue
+    // 2. If not in local cache, query Cloud Firestore
+    if (this.db) {
+      try {
+        users = await this.pullAllFromCloud();
+        user = users.find((u) => {
+          if (u.username.toLowerCase() === cleanInput) return true;
+          if (u.email && u.email.toLowerCase() === cleanInput) return true;
+          const userPhoneDigits = u.mobileNumber.replace(/\D/g, '');
+          if (cleanDigits.length >= 7 && (userPhoneDigits === cleanDigits || userPhoneDigits.endsWith(cleanDigits) || cleanDigits.endsWith(userPhoneDigits))) {
+            return true;
+          }
+          return false;
+        });
+        if (user) return user;
+      } catch (e) {
+        // Fallback
+      }
     }
 
     return null;
@@ -289,7 +313,6 @@ class CloudDatabaseService {
     const localTaken = users.some((u) => u.username.toLowerCase() === clean);
     if (localTaken) return true;
 
-    // Also check cloud
     try {
       const cloudUsers = await this.pullAllFromCloud();
       return cloudUsers.some((u) => u.username.toLowerCase() === clean);
@@ -335,22 +358,111 @@ class CloudDatabaseService {
     users[index] = { ...users[index], ...updates };
     this.setLocalStore('projun_users', users);
 
-    // Broadcast update
     if (this.syncChannel) {
       this.syncChannel.postMessage({ type: 'USER_UPDATED', user: users[index] });
     }
 
-    // Write update to Cloud Firestore
     if (this.db) {
       try {
         const userDocRef = doc(this.db, 'users', userId);
         await setDoc(userDocRef, { ...updates, updatedAt: new Date().toISOString() }, { merge: true });
       } catch (err) {
-        console.debug('[CloudDB] Cloud update queued for network availability.');
+        console.debug('[CloudDB] Cloud update queued.');
       }
     }
 
     return users[index];
+  }
+
+  // --- GameSessions Persistence & Offline Queue ---
+  public async saveGameSessionToCloud(session: GameSessionResult): Promise<void> {
+    try {
+      if (this.db) {
+        const sessionDocRef = doc(this.db, 'game_sessions', session.id);
+        await setDoc(sessionDocRef, session, { merge: true });
+      }
+    } catch (e) {
+      this.queueOfflineGameSession(session);
+    }
+  }
+
+  private queueOfflineGameSession(session: GameSessionResult): void {
+    try {
+      const queue = this.getLocalStore<GameSessionResult[]>('projun_offline_game_sessions', []);
+      queue.push(session);
+      this.setLocalStore('projun_offline_game_sessions', queue);
+    } catch (e) {
+      console.warn('[CloudDB] Failed to queue offline session:', e);
+    }
+  }
+
+  private async flushOfflineQueue(): Promise<void> {
+    try {
+      const queue = this.getLocalStore<GameSessionResult[]>('projun_offline_game_sessions', []);
+      if (queue.length === 0) return;
+      this.setLocalStore('projun_offline_game_sessions', []);
+      for (const session of queue) {
+        await this.saveGameSessionToCloud(session);
+      }
+    } catch (e) {
+      console.warn('[CloudDB] Failed to flush offline queue:', e);
+    }
+  }
+
+  public async fetchGameSessionsForUser(userId: string): Promise<GameSessionResult[]> {
+    if (this.db) {
+      try {
+        const q = query(
+          collection(this.db, 'game_sessions'),
+          where('userId', '==', userId),
+          orderBy('timestamp', 'desc'),
+          limit(50)
+        );
+        const snap = await getDocs(q);
+        const list: GameSessionResult[] = [];
+        snap.forEach((docSnap) => list.push(docSnap.data() as GameSessionResult));
+        if (list.length > 0) return list;
+      } catch (e) {
+        console.debug('[CloudDB] Fetch sessions fallback to cache');
+      }
+    }
+    const all = this.getLocalStore<GameSessionResult[]>('projun_game_sessions', []);
+    return all.filter((s) => s.userId === userId);
+  }
+
+  // --- Caregiver Alerts Persistence ---
+  public async saveCaregiverAlert(alert: CaregiverAlert): Promise<void> {
+    try {
+      const alerts = this.getLocalStore<CaregiverAlert[]>('projun_mentor_performance_alerts', []);
+      alerts.unshift(alert);
+      this.setLocalStore('projun_mentor_performance_alerts', alerts);
+
+      if (this.db) {
+        const alertDocRef = doc(this.db, 'caregiver_alerts', alert.id);
+        await setDoc(alertDocRef, alert, { merge: true });
+      }
+    } catch (e) {
+      console.debug('[CloudDB] Saved alert to local cache.');
+    }
+  }
+
+  public async getCaregiverAlerts(caregiverId: string): Promise<CaregiverAlert[]> {
+    if (this.db) {
+      try {
+        const q = query(
+          collection(this.db, 'caregiver_alerts'),
+          where('caregiverId', '==', caregiverId),
+          orderBy('createdAt', 'desc'),
+          limit(50)
+        );
+        const snap = await getDocs(q);
+        const list: CaregiverAlert[] = [];
+        snap.forEach((docSnap) => list.push(docSnap.data() as CaregiverAlert));
+        if (list.length > 0) return list;
+      } catch (e) {}
+    }
+    const all = this.getLocalStore<CaregiverAlert[]>('projun_mentor_performance_alerts', []);
+    return all.filter((a) => a.caregiverId === caregiverId || !caregiverId);
   }
 
   // --- Permanent Multi-Network Persistent Session Management ---

@@ -6,10 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview",
-    "cap:build": "npm run build && cap sync android",
-    "cap:sync": "npm run build && cap sync",
-    "cap:open": "cap open android"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
