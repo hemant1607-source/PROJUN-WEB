@@ -153,37 +153,31 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigateView, onO
                   onClick={() => onNavigateView('PUBLIC_EXPLORE')}
                   style={{ color: '#38bdf8', fontWeight: 700 }}
                 >
-                  ✨ Explore Activities
+                  🧠 22 Activities
+                </button>
+                <button
+                  className={`btn btn-ghost ${currentView === 'TASKS_MANAGER' ? 'active' : ''}`}
+                  onClick={() => onNavigateView('TASKS_MANAGER')}
+                >
+                  📋 Daily Tasks
+                </button>
+                <button
+                  className={`btn btn-ghost ${currentView === 'MUSIC_REMINISCENCE' ? 'active' : ''}`}
+                  onClick={() => onNavigateView('MUSIC_REMINISCENCE')}
+                >
+                  🎵 Music Therapy
+                </button>
+                <button
+                  className={`btn btn-ghost ${currentView === 'PUBLIC_USER_GUIDANCE' ? 'active' : ''}`}
+                  onClick={() => onNavigateView('PUBLIC_USER_GUIDANCE')}
+                >
+                  📖 Guide
                 </button>
                 <button
                   className={`btn btn-ghost ${currentView === 'PUBLIC_ABOUT' ? 'active' : ''}`}
                   onClick={() => onNavigateView('PUBLIC_ABOUT')}
                 >
                   About
-                </button>
-                <button
-                  className={`btn btn-ghost ${currentView === 'PUBLIC_FEATURES' ? 'active' : ''}`}
-                  onClick={() => onNavigateView('PUBLIC_FEATURES')}
-                >
-                  Features
-                </button>
-                <button
-                  className={`btn btn-ghost ${currentView === 'PUBLIC_USER_GUIDANCE' ? 'active' : ''}`}
-                  onClick={() => onNavigateView('PUBLIC_USER_GUIDANCE')}
-                >
-                  User Guidance
-                </button>
-                <button
-                  className={`btn btn-ghost ${currentView === 'PUBLIC_FOR_FAMILIES' ? 'active' : ''}`}
-                  onClick={() => onNavigateView('PUBLIC_FOR_FAMILIES')}
-                >
-                  For Mentors
-                </button>
-                <button
-                  className={`btn btn-ghost ${currentView === 'PUBLIC_FOR_DOCTORS' ? 'active' : ''}`}
-                  onClick={() => onNavigateView('PUBLIC_FOR_DOCTORS')}
-                >
-                  Clinical Centers
                 </button>
               </>
             ) : (
@@ -534,28 +528,12 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigateView, onO
               {!isAuthenticated ? (
                 <>
                   <button
-                    className={`btn ${currentView === 'PUBLIC_LOGIN' ? 'btn-primary' : 'btn-ghost'}`}
-                    onClick={() => handleMobileNav('PUBLIC_LOGIN')}
-                    style={{ justifyContent: 'flex-start', fontSize: '0.95rem' }}
-                  >
-                    <LogIn size={18} />
-                    <span>Log In to Account</span>
-                  </button>
-                  <button
-                    className={`btn ${currentView === 'PUBLIC_REGISTER' ? 'btn-primary' : 'btn-ghost'}`}
-                    onClick={() => handleMobileNav('PUBLIC_REGISTER')}
-                    style={{ justifyContent: 'flex-start', fontSize: '0.95rem' }}
-                  >
-                    <UserPlus size={18} />
-                    <span>Create Account (All Countries)</span>
-                  </button>
-                  <button
                     className={`btn ${currentView === 'PUBLIC_EXPLORE' ? 'btn-primary' : 'btn-ghost'}`}
                     onClick={() => handleMobileNav('PUBLIC_EXPLORE')}
-                    style={{ justifyContent: 'flex-start', fontSize: '0.95rem', color: '#38bdf8' }}
+                    style={{ justifyContent: 'flex-start', fontSize: '0.95rem', color: '#38bdf8', fontWeight: 700 }}
                   >
                     <Sparkles size={18} />
-                    <span>Explore 22 Activities</span>
+                    <span>🧠 22 Cognitive Activities</span>
                   </button>
                   <button
                     className={`btn ${currentView === 'PUBLIC_LANDING' ? 'btn-primary' : 'btn-ghost'}`}
@@ -566,20 +544,20 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigateView, onO
                     <span>Home Overview</span>
                   </button>
                   <button
-                    className={`btn ${currentView === 'PUBLIC_ABOUT' ? 'btn-primary' : 'btn-ghost'}`}
-                    onClick={() => handleMobileNav('PUBLIC_ABOUT')}
-                    style={{ justifyContent: 'flex-start', fontSize: '0.95rem' }}
-                  >
-                    <Info size={18} />
-                    <span>About Platform</span>
-                  </button>
-                  <button
-                    className={`btn ${currentView === 'PUBLIC_FEATURES' ? 'btn-primary' : 'btn-ghost'}`}
-                    onClick={() => handleMobileNav('PUBLIC_FEATURES')}
+                    className={`btn ${currentView === 'TASKS_MANAGER' ? 'btn-primary' : 'btn-ghost'}`}
+                    onClick={() => handleMobileNav('TASKS_MANAGER')}
                     style={{ justifyContent: 'flex-start', fontSize: '0.95rem' }}
                   >
                     <CheckSquare size={18} />
-                    <span>Features</span>
+                    <span>Daily Tasks & Routine</span>
+                  </button>
+                  <button
+                    className={`btn ${currentView === 'MUSIC_REMINISCENCE' ? 'btn-primary' : 'btn-ghost'}`}
+                    onClick={() => handleMobileNav('MUSIC_REMINISCENCE')}
+                    style={{ justifyContent: 'flex-start', fontSize: '0.95rem' }}
+                  >
+                    <Heart size={18} />
+                    <span>🎵 Music Therapy</span>
                   </button>
                   <button
                     className={`btn ${currentView === 'PUBLIC_USER_GUIDANCE' ? 'btn-primary' : 'btn-ghost'}`}
@@ -590,21 +568,35 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigateView, onO
                     <span>User Guidance Manual</span>
                   </button>
                   <button
-                    className={`btn ${currentView === 'PUBLIC_FOR_FAMILIES' ? 'btn-primary' : 'btn-ghost'}`}
-                    onClick={() => handleMobileNav('PUBLIC_FOR_FAMILIES')}
+                    className={`btn ${currentView === 'PUBLIC_ABOUT' ? 'btn-primary' : 'btn-ghost'}`}
+                    onClick={() => handleMobileNav('PUBLIC_ABOUT')}
                     style={{ justifyContent: 'flex-start', fontSize: '0.95rem' }}
                   >
-                    <Heart size={18} />
-                    <span>For Mentors & Family</span>
+                    <Info size={18} />
+                    <span>About Platform</span>
                   </button>
-                  <button
-                    className={`btn ${currentView === 'PUBLIC_FOR_DOCTORS' ? 'btn-primary' : 'btn-ghost'}`}
-                    onClick={() => handleMobileNav('PUBLIC_FOR_DOCTORS')}
-                    style={{ justifyContent: 'flex-start', fontSize: '0.95rem' }}
-                  >
-                    <Stethoscope size={18} />
-                    <span>Clinical Centers</span>
-                  </button>
+
+                  <div style={{ margin: 'var(--space-2) 0', borderTop: '1px solid var(--border)', paddingTop: 'var(--space-3)' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '8px', paddingLeft: '8px' }}>
+                      ACCOUNT (OPTIONAL)
+                    </div>
+                    <button
+                      className={`btn ${currentView === 'PUBLIC_LOGIN' ? 'btn-primary' : 'btn-outline'}`}
+                      onClick={() => handleMobileNav('PUBLIC_LOGIN')}
+                      style={{ justifyContent: 'flex-start', fontSize: '0.9rem', width: '100%', marginBottom: '6px' }}
+                    >
+                      <LogIn size={16} />
+                      <span>Log In</span>
+                    </button>
+                    <button
+                      className={`btn ${currentView === 'PUBLIC_REGISTER' ? 'btn-primary' : 'btn-ghost'}`}
+                      onClick={() => handleMobileNav('PUBLIC_REGISTER')}
+                      style={{ justifyContent: 'flex-start', fontSize: '0.9rem', width: '100%', color: '#38bdf8' }}
+                    >
+                      <UserPlus size={16} />
+                      <span>Create Account</span>
+                    </button>
+                  </div>
                 </>
               ) : (
                 <>
