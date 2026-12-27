@@ -5,6 +5,12 @@
 
 ---
 
+## 🌐 Live Demo
+
+Try PROJUN in your browser: <https://hemant1607-source.github.io/PROJUN-WEB/>
+
+---
+
 ## 📖 Overview
 
 **PROJUN** is a lightweight, accessible cognitive wellness platform engineered for elderly citizens, supportive family mentors, accredited medical professionals, and administrators.
