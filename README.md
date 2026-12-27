@@ -125,6 +125,13 @@ This repository includes two GitHub Actions workflows:
 
 ---
 
+## 🤝 Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request. Please do not include real personal or health data in issues, pull requests, screenshots, or test data.
+
+---
+
 ## 📄 License
-Developed for cognitive wellness, accessibility, and elderly healthcare support.
+
+PROJUN is open-source software licensed under the [MIT License](LICENSE).
 
