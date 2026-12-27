@@ -1,0 +1,212 @@
+/* ==========================================================================
+   LIQUID GLASS UI
+   Background stays exactly as before (#060913). Purple gradients and glowy
+   gradients/shadows are removed. Every capsule, button, badge, pill and
+   text field gets the WebGL liquid-glass effect from LiquidGlassCanvas;
+   this file only clears their old fills so the glass shows through.
+   No CSS blur / backdrop-filter anywhere.
+   ========================================================================== */
+
+:root {
+  --primary: #e2e8f0;
+  --primary-hover: #ffffff;
+  --primary-active: #cbd5e1;
+  --primary-light: rgba(255, 255, 255, 0.10);
+  --primary-surface: rgba(255, 255, 255, 0.06);
+  --primary-glow: transparent;
+  --accent-violet: #cbd5e1;
+  --accent-violet-light: rgba(255, 255, 255, 0.08);
+  --accent-cyan-glow: transparent;
+  --border-glow: rgba(255, 255, 255, 0.28);
+  --gradient-primary: none;
+  --gradient-card: none;
+  --gradient-hero: none;
+  --shadow-glow: none;
+  --shadow-cyan-glow: none;
+  --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+/* No ambient glow orbs, no glowy cursor */
+.ambient-glow-orb {
+  display: none !important;
+}
+
+.custom-cursor-dot {
+  background-color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.custom-cursor-ring {
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.custom-cursor-ring.cursor-hover,
+.custom-cursor-ring.cursor-active {
+  border-color: rgba(255, 255, 255, 0.8) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  box-shadow: none !important;
+}
+
+/* Capsules, buttons, badges, pills and fields: clear fill, hairline rim,
+   soft shadow only. The WebGL canvas draws the liquid glass over them. */
+button,
+.btn,
+[role='button'],
+input,
+select,
+textarea,
+.badge,
+.accessibility-pill,
+.cute-pill-btn,
+.cute-game-badge,
+[class*='capsule'],
+[class*='chip'],
+[class*='pill'] {
+  background: rgba(255, 255, 255, 0.03) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #ffffff !important;
+  text-shadow: none !important;
+}
+
+button:hover:not(:disabled),
+.btn:hover:not(:disabled),
+[role='button']:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.38) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4) !important;
+}
+
+button:active:not(:disabled),
+.btn:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Semantic actions keep a flat colour cue, never a gradient or glow */
+.btn-danger {
+  border-color: rgba(248, 113, 113, 0.65) !important;
+  color: #fecaca !important;
+}
+
+.badge-success {
+  border-color: rgba(52, 211, 153, 0.55) !important;
+  color: #a7f3d0 !important;
+}
+
+.badge-warning {
+  border-color: rgba(251, 191, 36, 0.55) !important;
+  color: #fde68a !important;
+}
+
+.badge-danger {
+  border-color: rgba(248, 113, 113, 0.55) !important;
+  color: #fecaca !important;
+}
+
+/* Game pads keep their flat colours so games stay playable;
+   only the gradient and glow are removed. */
+[class*='pad-'] {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+.pad-teal { background: #0e7490 !important; }
+.pad-blue { background: #1d4ed8 !important; }
+.pad-amber { background: #b45309 !important; }
+.pad-rose { background: #be123c !important; }
+.pad-teal.active-glow { background: #22d3ee !important; box-shadow: none !important; }
+.pad-blue.active-glow { background: #60a5fa !important; box-shadow: none !important; }
+.pad-amber.active-glow { background: #fbbf24 !important; box-shadow: none !important; }
+.pad-rose.active-glow { background: #fb7185 !important; box-shadow: none !important; }
+
+/* Cards: same dark surface as before, flat, no gradient, no glow, no blur */
+.card,
+.card-hero,
+.card-highlight,
+.cute-game-card,
+.cute-mascot-card,
+.modal-container,
+.mobile-drawer-panel {
+  background: rgba(15, 23, 42, 0.88) !important;
+  background-image: none !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.card::before,
+.cute-mascot-card::after {
+  background: none !important;
+}
+
+/* Navbar / bottom nav: same dark background, no blur, no glow */
+.navbar-container,
+.navbar-container.scrolled,
+.bottom-nav-bar {
+  background: rgba(6, 9, 19, 0.96) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+.bottom-nav-item {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.bottom-nav-item:hover {
+  color: #ffffff !important;
+}
+
+.bottom-nav-item.active {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Flat white headings and metric text: no gradient text, no glow */
+h1,
+h2,
+h3,
+h1 span,
+h2 span,
+.metric-value {
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  -webkit-text-fill-color: #ffffff !important;
+  color: #ffffff !important;
+  text-shadow: none !important;
+}
+
+/* Progress: flat white fill, no purple gradient, no glow */
+.projun-progress-fill {
+  background: #e2e8f0 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Inputs keep readable dark text areas with a hairline rim */
+input,
+select,
+textarea {
+  background: rgba(6, 9, 19, 0.55) !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14) !important;
+}
+
+@media print {
+  canvas {
+    display: none !important;
+  }
+}

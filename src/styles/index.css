@@ -4,6 +4,7 @@
 @import './dashboard.css';
 @import './games.css';
 @import './accessibility.css';
+@import './liquid-glass.css';
 
 /* Global Layout & Container Enhancements */
 .container {
