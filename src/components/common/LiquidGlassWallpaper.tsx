@@ -60,54 +60,11 @@ vec3 sampleBlur(vec2 uv) {
 void main() {
   vec2 frag = gl_FragCoord.xy;
   vec2 uv = frag / iResolution.xy;
+  /* Live wallpaper: very slow drift, no capsule */
+  uv += vec2(sin(iTime * 0.05), cos(iTime * 0.04)) * 0.008;
   vec3 bg = texture2D(iChannel0, coverUv(uv)).rgb;
-
-  float dpr = max(iMouse.z, 1.0);
-  vec2 center = iMouse.xy;
-  if (center.x < 1.0 && center.y < 1.0) center = iResolution.xy * 0.5;
-  center += vec2(sin(iTime * 0.45), cos(iTime * 0.36)) * 7.0 * dpr; /* Drift On */
-
-  vec2 halfSize = vec2(80.0, 48.0) * dpr; /* 160 x 96, mouse-interactive size */
-  float radius = 48.0 * dpr;                /* Radius 999 = full capsule */
-  vec2 p = frag - center;
-  float d = sdRoundBox(p, halfSize, radius);
-  float mask = smoothstep(1.5, -1.5, d);
-
-  /* soft shadow under the capsule */
-  float shadowD = sdRoundBox(p - vec2(0.0, -14.0 * dpr), halfSize, radius);
-  float shadow = smoothstep(24.0 * dpr, -4.0 * dpr, shadowD) * 0.26 * (1.0 - mask);
-  vec3 col = bg * (1.0 - shadow);
-
-  if (mask > 0.001) {
-    vec2 n = sdfNormal(p, halfSize, radius);
-    float depth = max(-d, 0.0);
-    float edge = 1.0 - smoothstep(0.0, 46.0 * dpr, depth);
-    edge = pow(edge, 1.6); /* strongest at the very edge, zero in the centre */
-
-    float drift = 1.0 + 0.05 * sin(iTime * 0.8);
-    vec2 disp = (n * edge * 40.0 * dpr * drift) / iResolution.xy; /* Strength 1.00 */
-
-    vec2 centerUv = center / iResolution.xy;
-    vec2 baseUv = centerUv + (uv - centerUv) * 0.90; /* gentle magnification, clear centre */
-
-    /* Fringe 0.03: each colour bends by a slightly different amount */
-    vec3 glass;
-    glass.r = sampleBlur(baseUv - disp * 1.03).r;
-    glass.g = sampleBlur(baseUv - disp * 1.00).g;
-    glass.b = sampleBlur(baseUv - disp * 0.97).b;
-
-    float lum = dot(glass, vec3(0.299, 0.587, 0.114));
-    glass = mix(vec3(lum), glass, 1.15); /* Saturate 1.15 */
-    glass += edge * 0.04;                 /* light pooling at the rim */
-
-    col = mix(col, glass, mask);
-
-    /* hairline rim only, no thick border */
-    float rim = smoothstep(1.2 * dpr, 0.0, abs(d));
-    col += rim * vec3(1.0) * 0.16;
-  }
-
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(bg, 1.0);
+}
 }`;
 
 export const LiquidGlassWallpaper: React.FC = () => {
