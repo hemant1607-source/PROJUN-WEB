@@ -67,8 +67,8 @@ void main() {
   if (center.x < 1.0 && center.y < 1.0) center = iResolution.xy * 0.5;
   center += vec2(sin(iTime * 0.45), cos(iTime * 0.36)) * 7.0 * dpr; /* Drift On */
 
-  vec2 halfSize = vec2(120.0, 70.0) * dpr; /* 240 x 140 */
-  float radius = 70.0 * dpr;                /* Radius 999 = full capsule */
+  vec2 halfSize = vec2(80.0, 48.0) * dpr; /* 160 x 96, mouse-interactive size */
+  float radius = 48.0 * dpr;                /* Radius 999 = full capsule */
   vec2 p = frag - center;
   float d = sdRoundBox(p, halfSize, radius);
   float mask = smoothstep(1.5, -1.5, d);

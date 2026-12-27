@@ -7,6 +7,11 @@
   <circle cx="1120" cy="420" r="64" fill="#34d399" opacity="0.32"/>
   <circle cx="820" cy="180" r="34" fill="#f8fafc" opacity="0.5"/>
   <circle cx="620" cy="520" r="52" fill="#f59e0b" opacity="0.35"/>
+  <circle cx="1050" cy="240" r="72" fill="#ec4899" opacity="0.30"/>
+  <circle cx="300" cy="560" r="58" fill="#d4af37" opacity="0.32"/>
+  <circle cx="1450" cy="520" r="66" fill="#10b981" opacity="0.30"/>
+  <circle cx="900" cy="620" r="42" fill="#f9a8d4" opacity="0.35"/>
+  <circle cx="140" cy="300" r="38" fill="#f4c95d" opacity="0.40"/>
   <g fill="#f8fafc">
     <circle cx="120" cy="90" r="4" opacity="0.8"/><circle cx="340" cy="70" r="3" opacity="0.6"/>
     <circle cx="560" cy="120" r="4" opacity="0.7"/><circle cx="760" cy="80" r="3" opacity="0.6"/>

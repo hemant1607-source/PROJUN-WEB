@@ -1,24 +1,29 @@
 /* ==========================================================================
-   LIQUID GLASS UI
-   Background stays exactly as before (#060913). Purple gradients and glowy
-   gradients/shadows are removed. Every capsule, button, badge, pill and
-   text field gets the WebGL liquid-glass effect from LiquidGlassCanvas;
-   this file only clears their old fills so the glass shows through.
-   No CSS blur / backdrop-filter anywhere.
+   PREMIUM PINK / GOLD / GREEN UI
+   Capsules and buttons are back to their original shapes and fills,
+   recoloured in premium pink, gold and green shades on the same dark
+   background. No purple, no glowy shadows. The main liquid-glass capsule
+   is proto san's exact WebGL code running as the live wallpaper layer.
    ========================================================================== */
 
 :root {
-  --primary: #e2e8f0;
-  --primary-hover: #ffffff;
-  --primary-active: #cbd5e1;
-  --primary-light: rgba(255, 255, 255, 0.10);
-  --primary-surface: rgba(255, 255, 255, 0.06);
+  --primary: #d4af37;
+  --primary-hover: #e5c158;
+  --primary-active: #b8962e;
+  --primary-light: rgba(212, 175, 55, 0.18);
+  --primary-surface: rgba(212, 175, 55, 0.10);
   --primary-glow: transparent;
-  --accent-violet: #cbd5e1;
-  --accent-violet-light: rgba(255, 255, 255, 0.08);
+  --accent-cyan: #34d399;
+  --accent-cyan-light: rgba(52, 211, 153, 0.16);
   --accent-cyan-glow: transparent;
-  --border-glow: rgba(255, 255, 255, 0.28);
-  --gradient-primary: none;
+  --accent-violet: #ec4899;
+  --accent-violet-light: rgba(236, 72, 153, 0.16);
+  --secondary: #10b981;
+  --secondary-hover: #059669;
+  --secondary-light: rgba(16, 185, 129, 0.16);
+  --success: #34d399;
+  --border-glow: rgba(212, 175, 55, 0.45);
+  --gradient-primary: linear-gradient(135deg, #b76e79 0%, #d4af37 55%, #10b981 100%);
   --gradient-card: none;
   --gradient-hero: none;
   --shadow-glow: none;
@@ -32,98 +37,108 @@
 }
 
 .custom-cursor-dot {
-  background-color: #ffffff !important;
+  background-color: #d4af37 !important;
   box-shadow: none !important;
 }
 
 .custom-cursor-ring {
-  border-color: rgba(255, 255, 255, 0.45) !important;
+  border-color: rgba(212, 175, 55, 0.55) !important;
   background-color: transparent !important;
   box-shadow: none !important;
 }
 
 .custom-cursor-ring.cursor-hover,
 .custom-cursor-ring.cursor-active {
-  border-color: rgba(255, 255, 255, 0.8) !important;
-  background-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(236, 72, 153, 0.75) !important;
+  background-color: rgba(236, 72, 153, 0.08) !important;
   box-shadow: none !important;
 }
 
-/* Capsules, buttons, badges, pills and fields: clear fill, hairline rim,
-   soft shadow only. The WebGL canvas draws the liquid glass over them. */
-button,
-.btn,
-[role='button'],
-input,
-select,
-textarea,
-.badge,
-.accessibility-pill,
-.cute-pill-btn,
-.cute-game-badge,
-[class*='capsule'],
-[class*='chip'],
-[class*='pill'] {
-  background: rgba(255, 255, 255, 0.03) !important;
-  background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+/* Primary capsule: rose-gold premium fill, dark readable text */
+.btn-primary {
+  background: linear-gradient(135deg, #b76e79 0%, #d4af37 100%) !important;
+  color: #1a1207 !important;
+  border: 1px solid rgba(244, 201, 93, 0.65) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #c98a94 0%, #e5c158 100%) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Secondary capsule: emerald green */
+.btn-secondary {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(52, 211, 153, 0.55) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #10b981 0%, #34d399 100%) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Outline / ghost capsules: gold hairline on dark */
+.btn-outline {
+  background: rgba(20, 27, 48, 0.55) !important;
+  border: 1px solid rgba(212, 175, 55, 0.55) !important;
+  color: #f4c95d !important;
+  box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: rgba(212, 175, 55, 0.12) !important;
+  border-color: rgba(244, 201, 93, 0.85) !important;
   color: #ffffff !important;
-  text-shadow: none !important;
 }
 
-button:hover:not(:disabled),
-.btn:hover:not(:disabled),
-[role='button']:hover {
-  background: rgba(255, 255, 255, 0.07) !important;
-  border-color: rgba(255, 255, 255, 0.38) !important;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4) !important;
+.btn-ghost,
+.btn-subtle {
+  color: #f9a8d4 !important;
+  box-shadow: none !important;
 }
 
-button:active:not(:disabled),
-.btn:active:not(:disabled) {
-  background: rgba(255, 255, 255, 0.10) !important;
+.btn-ghost:hover,
+.btn-subtle:hover:not(:disabled) {
+  background: rgba(236, 72, 153, 0.12) !important;
+  color: #ffffff !important;
 }
 
-/* Semantic actions keep a flat colour cue, never a gradient or glow */
-.btn-danger {
-  border-color: rgba(248, 113, 113, 0.65) !important;
-  color: #fecaca !important;
+.btn-ghost.active {
+  background: rgba(236, 72, 153, 0.18) !important;
+  color: #ffffff !important;
+}
+
+/* Badges in pink / gold / green */
+.badge-primary {
+  background: rgba(212, 175, 55, 0.16) !important;
+  color: #f4c95d !important;
+  border: 1px solid rgba(212, 175, 55, 0.45) !important;
+}
+
+.badge-cyan {
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #6ee7b7 !important;
+  border: 1px solid rgba(52, 211, 153, 0.45) !important;
 }
 
 .badge-success {
-  border-color: rgba(52, 211, 153, 0.55) !important;
-  color: #a7f3d0 !important;
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #6ee7b7 !important;
+  border: 1px solid rgba(52, 211, 153, 0.45) !important;
 }
 
 .badge-warning {
-  border-color: rgba(251, 191, 36, 0.55) !important;
-  color: #fde68a !important;
+  background: rgba(236, 72, 153, 0.14) !important;
+  color: #f9a8d4 !important;
+  border: 1px solid rgba(236, 72, 153, 0.45) !important;
 }
 
-.badge-danger {
-  border-color: rgba(248, 113, 113, 0.55) !important;
-  color: #fecaca !important;
-}
-
-/* Game pads keep their flat colours so games stay playable;
-   only the gradient and glow are removed. */
-[class*='pad-'] {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
-}
-
-.pad-teal { background: #0e7490 !important; }
-.pad-blue { background: #1d4ed8 !important; }
-.pad-amber { background: #b45309 !important; }
-.pad-rose { background: #be123c !important; }
-.pad-teal.active-glow { background: #22d3ee !important; box-shadow: none !important; }
-.pad-blue.active-glow { background: #60a5fa !important; box-shadow: none !important; }
-.pad-amber.active-glow { background: #fbbf24 !important; box-shadow: none !important; }
-.pad-rose.active-glow { background: #fb7185 !important; box-shadow: none !important; }
-
-/* Cards: same dark surface as before, flat, no gradient, no glow, no blur */
+/* Cards: dark surface, subtle gold edge, no glow, no blur */
 .card,
 .card-hero,
 .card-highlight,
@@ -133,6 +148,7 @@ button:active:not(:disabled),
 .mobile-drawer-panel {
   background: rgba(15, 23, 42, 0.88) !important;
   background-image: none !important;
+  border: 1px solid rgba(212, 175, 55, 0.18) !important;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -143,7 +159,7 @@ button:active:not(:disabled),
   background: none !important;
 }
 
-/* Navbar / bottom nav: same dark background, no blur, no glow */
+/* Navbar / bottom nav */
 .navbar-container,
 .navbar-container.scrolled,
 .bottom-nav-bar {
@@ -153,62 +169,38 @@ button:active:not(:disabled),
   box-shadow: none !important;
 }
 
-.bottom-nav-item {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
 .bottom-nav-item:hover {
-  color: #ffffff !important;
+  color: #f4c95d !important;
 }
 
 .bottom-nav-item.active {
-  background: rgba(255, 255, 255, 0.06) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  background-color: rgba(212, 175, 55, 0.14) !important;
+  border: 1px solid rgba(212, 175, 55, 0.35) !important;
 }
 
-/* Flat white headings and metric text: no gradient text, no glow */
-h1,
-h2,
-h3,
+/* Premium heading accent: pink to gold to green, flat, no glow */
 h1 span,
-h2 span,
 .metric-value {
-  background: none !important;
-  background-image: none !important;
-  -webkit-background-clip: initial !important;
-  background-clip: initial !important;
-  -webkit-text-fill-color: #ffffff !important;
-  color: #ffffff !important;
+  background: linear-gradient(90deg, #f9a8d4 0%, #f4c95d 50%, #6ee7b7 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
   text-shadow: none !important;
 }
 
-/* Progress: flat white fill, no purple gradient, no glow */
+/* Progress: gold to green */
 .projun-progress-fill {
-  background: #e2e8f0 !important;
-  background-image: none !important;
+  background: linear-gradient(90deg, #d4af37 0%, #10b981 100%) !important;
   box-shadow: none !important;
-}
-
-/* Inputs keep readable dark text areas with a hairline rim */
-input,
-select,
-textarea {
-  background: rgba(6, 9, 19, 0.55) !important;
 }
 
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: rgba(255, 255, 255, 0.55) !important;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14) !important;
-}
-
-@media print {
-  canvas {
-    display: none !important;
-  }
+  border-color: rgba(212, 175, 55, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16) !important;
 }
 
 /* Live wallpaper canvas sits behind the app; content floats above it */
@@ -221,4 +213,10 @@ body {
   background: transparent !important;
   position: relative;
   z-index: 1;
+}
+
+@media print {
+  canvas {
+    display: none !important;
+  }
 }
