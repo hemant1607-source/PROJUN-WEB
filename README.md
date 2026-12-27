@@ -125,6 +125,21 @@ This repository includes two GitHub Actions workflows:
 
 ---
 
+## 🔒 Privacy & Safety
+
+PROJUN is designed for seniors, family mentors, and doctors, so privacy and
+safety come first:
+
+- Never post real personal or health data in GitHub issues, pull requests,
+  screenshots, or test data. Use clearly fictional sample data.
+- Never commit secrets or API keys. Copy `.env.example` to `.env.local` for
+  local values, and remember that any `VITE_` variable is visible in the
+  browser bundle, so it must never hold a private key.
+- To report a security problem, follow [SECURITY.md](SECURITY.md) instead
+  of opening a public issue.
+
+---
+
 ## 🤝 Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request. Please do not include real personal or health data in issues, pull requests, screenshots, or test data.
