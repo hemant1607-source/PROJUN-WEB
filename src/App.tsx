@@ -57,7 +57,7 @@ import { SOSModal } from './components/common/SOSModal';
 import { VoiceAssistantModal } from './components/elderly/VoiceAssistantModal';
 import { VoiceCommandAction } from './services/speechAssistantService';
 import { CustomCursor } from './components/common/CustomCursor';
-import { LiquidGlassCanvas } from './components/common/LiquidGlassCanvas';
+import { LiquidGlassWallpaper } from './components/common/LiquidGlassWallpaper';
 
 const MainAppContent: React.FC = () => {
   const { role, isAuthenticated } = useAuth();
@@ -173,7 +173,7 @@ const MainAppContent: React.FC = () => {
 
   return (
     <div className="app-container">
-      <LiquidGlassCanvas />
+      <LiquidGlassWallpaper />
       {/* Custom Precision Cursor */}
       <CustomCursor />
 
